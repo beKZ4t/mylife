@@ -23,6 +23,15 @@
 </head>
 <body>
   <script>
+    // Рендер не плотнее 2x: на iPhone (3x) это в 2,25 раза меньше пикселей
+    // на кадр — заметно плавнее, разница в чёткости почти не видна.
+    (function () {
+      var real = window.devicePixelRatio || 1;
+      if (real > 2) {
+        Object.defineProperty(window, 'devicePixelRatio', { get: function () { return 2; } });
+      }
+    })();
+
     // Офлайн-кэш и просьба не удалять данные (IndexedDB/OPFS).
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {

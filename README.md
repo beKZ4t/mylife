@@ -126,7 +126,7 @@ flutter test
 
 ## Веб-версия (PWA)
 
-Тот же код собирается под браузер: `flutter build web --release --base-href /mylife/ --no-web-resources-cdn --web-content-hash`.
+Тот же код собирается под браузер: `flutter build web --wasm --release --base-href /mylife/ --no-web-resources-cdn --web-content-hash`.
 GitHub Actions (`.github/workflows/web.yml`) на каждый push в `main` прогоняет analyze и тесты, собирает
 сайт и выкладывает его на GitHub Pages. На iPhone: открыть адрес в Safari → «Поделиться» →
 «На экран „Домой“».
@@ -136,6 +136,10 @@ GitHub Actions (`.github/workflows/web.yml`) на каждый push в `main` п
   `dart compile js -O4 tool/drift_worker.dart -o web/drift_worker.js`). Хранение — IndexedDB браузера.
 - Фото прогресса и локальные копии в вебе лежат в таблице `local_blobs` (на iOS — файлами).
   Экспорт копии открывает системное меню «Поделиться» (сохранить в «Файлы»), импорт — выбор файла.
+- Производительность: собирается WebAssembly-версия (движок skwasm) и JS-запасная. Flutter по умолчанию
+  не даёт WASM в Safari — `web/flutter_bootstrap.js` включает его; при ошибке загрузки приложение само
+  переходит на JS-версию и запоминает это. Вручную: `?js=1` — JS, `?js=0` — снова WASM.
+  `web/index.html` ограничивает плотность рендера 2x (iPhone — 3x).
 - `web/sw.js` кэширует приложение для работы без интернета (сначала сеть, потом кэш).
 - **Напоминаний в веб-версии нет**: Safari не поддерживает локальные уведомления по расписанию.
   Поля напоминаний в формах скрыты, в настройках это объяснено.

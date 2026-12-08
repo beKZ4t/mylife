@@ -31,7 +31,7 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - name: Сборка веб-версии
-        run: flutter build web --release --base-href /mylife/ --no-web-resources-cdn --web-content-hash
+        run: flutter build web --wasm --release --base-href /mylife/ --no-web-resources-cdn --web-content-hash
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

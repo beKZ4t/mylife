@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWasm, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money.dart';
@@ -134,6 +134,12 @@ class SettingsScreen extends ConsumerWidget {
         const SectionHeader('О приложении'),
         group([
           const ListRow(title: 'MyLife', subtitle: 'Финансы, фитнес, привычки, цели и задачи', trailing: '1.0.0'),
+          // Диагностика скорости в веб-версии: какая сборка реально загрузилась.
+          if (kIsWeb)
+            const ListRow(
+                title: 'Движок отрисовки',
+                subtitle: kIsWasm ? 'Быстрый (WebAssembly)' : 'Совместимый (JavaScript)',
+                trailing: kIsWasm ? 'WASM' : 'JS'),
           const ListRow(
             title: 'Хранение данных',
             subtitle: 'Только на этом устройстве, одна база SQLite. Без регистрации и интернета. '

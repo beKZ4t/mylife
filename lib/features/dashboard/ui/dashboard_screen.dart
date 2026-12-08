@@ -14,15 +14,12 @@ import '../../finance/ui/finance_forms.dart';
 import '../../fitness/domain/fitness_calc.dart';
 import '../../fitness/providers/fitness_providers.dart';
 import '../../fitness/ui/fitness_forms.dart';
-import '../../goals/domain/goal_calc.dart';
-import '../../goals/providers/goals_providers.dart';
 import '../../habits/providers/habits_providers.dart';
 import '../../habits/ui/habit_widgets.dart';
 import '../../life_score/providers/life_score_providers.dart';
 import '../../settings/data/settings_repository.dart';
 import '../../tasks/domain/task_calc.dart';
 import '../../tasks/providers/tasks_providers.dart';
-import '../../tasks/ui/task_form.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -83,13 +80,12 @@ class DashboardScreen extends ConsumerWidget {
                   const _FinanceCard(),
                   const SectionHeader('Фитнес'),
                   const _FitnessCard(),
-                  const SectionHeader('Привычки'),
-                  const _HabitsCard(),
-                  const SectionHeader('Цели и задачи'),
+                  // Привычки и задачи на сегодня — одним блоком; цели — в «Ещё».
+                  const SectionHeader('Сегодня'),
                   const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: _GoalsCard()),
+                      Expanded(child: _HabitsCard()),
                       SizedBox(width: AppSpacing.md),
                       Expanded(child: _TasksCard()),
                     ],
@@ -115,20 +111,19 @@ class _LifeScoreCard extends ConsumerWidget {
     final change = ref.watch(lifeScoreWeeklyChangeProvider);
     final total = score?.total;
     return AppCard(
-      gradient: true,
       onTap: () => context.go('/life-score'),
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: Row(
         children: [
           ProgressRing(
             value: total == null ? null : total / 100,
-            size: 124,
-            stroke: 11,
+            size: 104,
+            stroke: 8,
             center: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(total?.toString() ?? '—',
-                    style: t.displaySmall?.copyWith(fontSize: 38)),
+                    style: t.displaySmall?.copyWith(fontSize: 34)),
                 Text('из 100', style: t.labelMedium),
               ],
             ),
@@ -138,7 +133,7 @@ class _LifeScoreCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('LIFE SCORE', style: t.labelSmall?.copyWith(color: p.primary)),
+                Text('LIFE SCORE', style: t.labelSmall),
                 const SizedBox(height: 6),
                 if (total == null)
                   Text('Недостаточно данных. Добавьте тренировку, привычку или операции.',
@@ -164,9 +159,6 @@ class _LifeScoreCard extends ConsumerWidget {
                       ]),
                     ),
                 ],
-                const SizedBox(height: 6),
-                Text('Подробная аналитика →',
-                    style: t.labelMedium?.copyWith(color: p.primary)),
               ],
             ),
           ),
@@ -182,53 +174,38 @@ class _QuickActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = AppPalette.of(context);
-    final actions = <(IconData, String, Color, VoidCallback)>[
-      (CupertinoIcons.minus_circle_fill, 'Расход', p.error,
-          () => showTransactionForm(context, type: 'expense')),
-      (CupertinoIcons.plus_circle_fill, 'Доход', p.primary,
-          () => showTransactionForm(context, type: 'income')),
-      (Icons.monitor_weight_rounded, 'Вес', p.info, () => showMeasurementForm(context)),
-      (Icons.fitness_center_rounded, 'Тренировка', p.warning, () async {
+    final actions = <(IconData, String, VoidCallback)>[
+      (CupertinoIcons.minus, 'Расход', () => showTransactionForm(context, type: 'expense')),
+      (CupertinoIcons.plus, 'Доход', () => showTransactionForm(context, type: 'income')),
+      (Icons.monitor_weight_outlined, 'Вес', () => showMeasurementForm(context)),
+      (Icons.fitness_center_rounded, 'Тренировка', () async {
         final id = await ref.read(fitnessRepositoryProvider).startWorkout();
         if (context.mounted) context.go('/fitness/workout/$id');
       }),
-      (CupertinoIcons.checkmark_seal_fill, 'Привычка', p.secondary,
-          () => showTodayHabitsSheet(context)),
-      (CupertinoIcons.square_list_fill, 'Задача', p.violet,
-          () => showTaskForm(context)),
     ];
-    return SizedBox(
-      height: 88,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: actions.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-        itemBuilder: (context, i) {
-          final a = actions[i];
-          return SizedBox(
-            width: 88,
-            child: AppCard(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-              onTap: a.$4,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(a.$1, color: a.$3, size: 26),
-                  const SizedBox(height: 6),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(a.$2,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: p.text),
-                        maxLines: 1),
-                  ),
-                ],
+    // Четыре главных действия в один ряд, без горизонтальной прокрутки;
+    // привычки и задачи добавляются со своих вкладок.
+    return Row(children: [
+      for (var i = 0; i < actions.length; i++) ...[
+        if (i > 0) const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: AppCard(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+            onTap: actions[i].$3,
+            child: Column(children: [
+              Icon(actions[i].$1, color: p.text, size: 22),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(actions[i].$2,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(color: p.text),
+                    maxLines: 1),
               ),
-            ),
-          );
-        },
-      ),
-    );
+            ]),
+          ),
+        ),
+      ],
+    ]);
   }
 }
 
@@ -245,7 +222,7 @@ class _FinanceCard extends ConsumerWidget {
       return AppCard(
         onTap: () => context.go('/finance/accounts'),
         child: Row(children: [
-          Icon(CupertinoIcons.creditcard, color: p.primary),
+          Icon(CupertinoIcons.creditcard, color: p.textSecondary),
           const SizedBox(width: AppSpacing.md),
           Expanded(
               child: Text('Добавьте первый счёт, чтобы начать учёт финансов',
@@ -271,17 +248,6 @@ class _FinanceCard extends ConsumerWidget {
             captionColor: p.warning,
           ),
           const SizedBox(height: AppSpacing.lg),
-          Row(children: [
-            Expanded(
-                child: MetricTile(
-                    label: 'На банковских счетах', value: Money.format(snap.bankBalanceKzt))),
-            Expanded(
-                child: MetricTile(
-                    label: 'Долги и кредиты',
-                    value: Money.format(nw.liabilities),
-                    valueColor: nw.liabilities > 0 ? p.negative : null)),
-          ]),
-          const SizedBox(height: AppSpacing.md),
           Row(children: [
             Expanded(
                 child: MetricTile(
@@ -363,69 +329,25 @@ class _HabitsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = AppPalette.of(context);
+    final t = Theme.of(context).textTheme;
     final snap = ref.watch(habitsSnapshotProvider).value;
-    if (snap == null) return const AppCard(child: SizedBox(height: 80));
+    if (snap == null) return const AppCard(child: SizedBox(height: 72));
     if (snap.active.isEmpty) {
       return AppCard(
         onTap: () => context.go('/habits'),
-        child: Text('Привычек пока нет — создайте первую',
-            style: TextStyle(color: p.textSecondary)),
+        child: const MetricTile(label: 'Привычки', value: '—', caption: 'Пока нет'),
       );
     }
-    final today = Dates.today();
-    final (done, total) = snap.todayProgress(today);
+    final (done, total) = snap.todayProgress(Dates.today());
     return AppCard(
       onTap: () => showTodayHabitsSheet(context),
-      child: Row(
-        children: [
-          ProgressRing(
-            value: total == 0 ? 0 : done / total,
-            size: 64,
-            stroke: 7,
-            center: Text(total == 0 ? '—' : '${(done / total * 100).round()}%',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                MetricTile(label: 'Выполнено сегодня', value: '$done из $total'),
-                const SizedBox(height: 4),
-                Text('Лучшая текущая серия: ${snap.bestCurrentStreak} дн.',
-                    style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ),
-          Icon(CupertinoIcons.chevron_right, size: 16, color: p.textSecondary),
-        ],
-      ),
-    );
-  }
-}
-
-class _GoalsCard extends ConsumerWidget {
-  const _GoalsCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final goals = ref.watch(goalsProvider).value ?? const [];
-    final active = goals.where((g) => g.goal.status == 'active').toList();
-    final progress = GoalCalc.overallProgress(active.map((g) => g.goal));
-    return AppCard(
-      onTap: () => context.go('/more/goals'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          MetricTile(label: 'Активные цели', value: '${active.length}'),
-          const SizedBox(height: AppSpacing.md),
-          ProgressBar(active.isEmpty ? 0 : progress),
-          const SizedBox(height: 6),
-          Text(active.isEmpty ? 'Нет целей' : 'Общий прогресс ${(progress * 100).round()}%',
-              style: Theme.of(context).textTheme.bodySmall),
-        ],
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        MetricTile(label: 'Привычки', value: '$done из $total'),
+        const SizedBox(height: AppSpacing.sm),
+        ProgressBar(total == 0 ? 0 : done / total),
+        const SizedBox(height: 6),
+        Text('Серия ${snap.bestCurrentStreak} дн.', style: t.bodySmall),
+      ]),
     );
   }
 }
@@ -446,15 +368,11 @@ class _TasksCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           MetricTile(label: 'Задачи на сегодня', value: '$todayCount'),
-          const SizedBox(height: AppSpacing.md),
-          Row(children: [
-            Icon(CupertinoIcons.exclamationmark_circle,
-                size: 16, color: overdue > 0 ? p.error : p.textSecondary),
-            const SizedBox(width: 6),
-            Text('Просрочено: $overdue',
-                style: TextStyle(
-                    color: overdue > 0 ? p.error : p.textSecondary, fontSize: 12)),
-          ]),
+          const SizedBox(height: AppSpacing.sm),
+          // Красный — только если действительно есть просроченные.
+          Text(overdue > 0 ? 'Просрочено: $overdue' : 'Без просрочек',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: overdue > 0 ? p.error : p.textSecondary)),
         ],
       ),
     );

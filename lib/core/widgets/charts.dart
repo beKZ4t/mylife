@@ -124,11 +124,7 @@ class TimeLineChart extends StatelessWidget {
               dotData: FlDotData(show: points.length <= 12),
               belowBarData: BarAreaData(
                 show: true,
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [c.withValues(alpha: 0.25), c.withValues(alpha: 0)],
-                ),
+                color: c.withValues(alpha: 0.08), // плоская заливка вместо градиента
               ),
             ),
           ],

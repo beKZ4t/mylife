@@ -5,24 +5,24 @@ import 'package:material_ui/material_ui.dart';
 class AppColors {
   AppColors._();
 
-  // Dark Premium (по ТЗ)
-  static const background = Color(0xFF090B0A);
-  static const surface = Color(0xFF131915);
-  static const card = Color(0xFF19221C);
+  // Монохром + один акцент. Цвет несёт смысл только там, где он нужен:
+  // акцент — главное действие и прогресс, красный — ошибки и удаление.
+  static const background = Color(0xFF000000);
+  static const surface = Color(0xFF121214);
+  static const card = Color(0xFF1C1C1E);
   static const primary = Color(0xFF65DD83);
-  static const secondary = Color(0xFF2DAA59);
+  static const secondary = Color(0xFF8E8E93);
   static const text = Color(0xFFFFFFFF);
-  static const textSecondary = Color(0xFF9BA79E);
+  static const textSecondary = Color(0xFF8E8E93);
   static const error = Color(0xFFF16B6B);
   static const warning = Color(0xFFE8B95B);
-  static const info = Color(0xFF6FA8F5);
+  static const info = Color(0xFFD1D1D6);
 
-  // Light (дополнительная тема)
-  static const lightBackground = Color(0xFFF4F7F5);
+  static const lightBackground = Color(0xFFF2F2F7);
   static const lightSurface = Color(0xFFFFFFFF);
   static const lightCard = Color(0xFFFFFFFF);
-  static const lightText = Color(0xFF0E1511);
-  static const lightTextSecondary = Color(0xFF5E6B62);
+  static const lightText = Color(0xFF000000);
+  static const lightTextSecondary = Color(0xFF6C6C70);
 }
 
 // Контраст (WCAG): основной/вторичный текст ≥ 4,5:1 к фону и карточкам
@@ -71,22 +71,24 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color violet;
   final Color pink;
 
-  /// Цвет «положительного» значения (доход, рост).
+  /// «Положительное» значение (доход, рост) — акцент.
   Color get positive => primary;
 
-  /// Цвет «отрицательного» значения (расход, падение).
-  Color get negative => error;
+  /// «Отрицательное» значение (расход) — нейтральный текст со знаком «−»,
+  /// без красного: красный оставлен для ошибок и удаления.
+  Color get negative => text;
 
   /// Палитра для категориальных графиков.
+  /// Монохромная шкала: акцент + оттенки серого (подписи у графиков есть).
   List<Color> get chartSeries => [
         primary,
+        text,
         info,
-        warning,
+        textSecondary,
         violet,
         pink,
-        secondary,
-        const Color(0xFF5FD3D3),
-        textSecondary,
+        divider,
+        outline,
       ];
 
   static const dark = AppPalette(
@@ -100,11 +102,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     error: AppColors.error,
     warning: AppColors.warning,
     info: AppColors.info,
-    divider: Color(0xFF2A372F),
-    outline: Color(0xFF56685C),
+    divider: Color(0xFF2C2C2E),
+    outline: Color(0xFF6E6E73),
     onPrimary: Color(0xFF06140A),
-    violet: Color(0xFFB98AF0),
-    pink: Color(0xFFF08AB4),
+    violet: Color(0xFFAEAEB2),
+    pink: Color(0xFF636366),
   );
 
   static const light = AppPalette(
@@ -113,17 +115,17 @@ class AppPalette extends ThemeExtension<AppPalette> {
     card: AppColors.lightCard,
     // Светлая тема: акценты затемнены до ≥ 4,5:1 на белом.
     primary: Color(0xFF1B7F40),
-    secondary: Color(0xFF1B7F40),
+    secondary: AppColors.lightTextSecondary,
     text: AppColors.lightText,
     textSecondary: AppColors.lightTextSecondary,
     error: Color(0xFFBF3A3A),
     warning: Color(0xFF8F650C),
-    info: Color(0xFF2B62B8),
-    divider: Color(0xFFE1E8E3),
-    outline: Color(0xFF87938B),
+    info: Color(0xFF3A3A3C),
+    divider: Color(0xFFE5E5EA),
+    outline: Color(0xFF8E8E93),
     onPrimary: Color(0xFFFFFFFF),
-    violet: Color(0xFF7A4FC4),
-    pink: Color(0xFFB8457A),
+    violet: Color(0xFF48484A),
+    pink: Color(0xFFAEAEB2),
   );
 
   static AppPalette of(BuildContext context) =>

@@ -96,7 +96,7 @@ class _Body extends StatelessWidget {
               icon: const Icon(CupertinoIcons.minus),
               label: const Text('Расход'),
               style: FilledButton.styleFrom(
-                  backgroundColor: p.error.withValues(alpha: 0.18), foregroundColor: p.error),
+                  backgroundColor: p.card, foregroundColor: p.text),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),

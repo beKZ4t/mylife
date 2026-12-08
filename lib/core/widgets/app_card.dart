@@ -32,26 +32,17 @@ class _AppCardState extends State<AppCard> {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final box = AnimatedScale(
-      scale: _pressed ? 0.98 : 1,
-      duration: AppDurations.fast,
-      child: Container(
+    // Нажатие — лёгкое осветление фона (без масштабирования: дешевле
+    // для отрисовки в браузере и не «дёргает» содержимое).
+    final box = Container(
         width: double.infinity,
         padding: widget.padding,
+        // Плоская карточка без рамок и градиентов (минимализм, дешевле рисовать).
         decoration: BoxDecoration(
-          color: widget.color ?? p.card,
+          color: _pressed ? Color.alphaBlend(p.text.withValues(alpha: 0.06), widget.color ?? p.card) : (widget.color ?? p.card),
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: p.divider.withValues(alpha: 0.5), width: 0.6),
-          gradient: widget.gradient
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [p.primary.withValues(alpha: 0.16), p.card],
-                )
-              : null,
         ),
         child: widget.child,
-      ),
     );
     if (widget.onTap == null) return box;
     return GestureDetector(
@@ -240,18 +231,18 @@ class ProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(height),
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: value.clamp(0, 1)),
-        duration: AppDurations.slow,
-        curve: Curves.easeOutCubic,
-        builder: (_, v, _) => LinearProgressIndicator(
-          value: v,
-          minHeight: height,
-          backgroundColor: p.divider,
-          color: color ?? p.primary,
-        ),
+    // Скругление средствами самого индикатора — без слоя обрезки (ClipRRect),
+    // который в браузере дорого перерисовывать.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value.clamp(0, 1)),
+      duration: AppDurations.normal,
+      curve: Curves.easeOutCubic,
+      builder: (_, v, _) => LinearProgressIndicator(
+        value: v,
+        minHeight: height,
+        borderRadius: BorderRadius.circular(height),
+        backgroundColor: p.divider,
+        color: color ?? p.primary,
       ),
     );
   }
@@ -266,15 +257,18 @@ class IconBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? AppPalette.of(context).primary;
+    // Монохромная иконка: цвет передаётся только для ошибок (красный),
+    // остальные акценты не раскрашивают иконки.
+    final p = AppPalette.of(context);
+    final c = color == p.error ? p.error : p.text;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.14),
+        color: c.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(size * 0.32),
       ),
-      child: Icon(icon, color: c, size: size * 0.5),
+      child: Icon(icon, color: c.withValues(alpha: 0.85), size: size * 0.5),
     );
   }
 }

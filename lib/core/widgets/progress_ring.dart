@@ -79,12 +79,7 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
-      ..shader = SweepGradient(
-        startAngle: -math.pi / 2,
-        endAngle: -math.pi / 2 + math.pi * 2,
-        colors: [secondary, color],
-        transform: const GradientRotation(-math.pi / 2),
-      ).createShader(rect);
+      ..color = color; // сплошной акцент, без градиента
     canvas.drawArc(r, -math.pi / 2, sweep, false, paint);
   }
 

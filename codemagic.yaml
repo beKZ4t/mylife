@@ -1,0 +1,84 @@
+# Сборка MyLife для iOS в облаке Codemagic (macOS).
+# Разработка ведётся на Windows — локальной iOS-сборки нет.
+workflows:
+  # 1) Проверка + неподписанная сборка. Работает без Apple Developer аккаунта.
+  ios-unsigned:
+    name: iOS — проверка и неподписанная сборка
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events: [push, pull_request]
+    scripts:
+      - name: Зависимости
+        script: flutter pub get
+      - name: Генерация кода Drift
+        script: dart run build_runner build --delete-conflicting-outputs
+      - name: Анализатор
+        script: flutter analyze
+      - name: Unit-тесты
+        script: flutter test
+      - name: Сборка iOS без подписи
+        script: flutter build ios --release --no-codesign
+      - name: Упаковка Runner.app
+        script: |
+          cd build/ios/iphoneos
+          zip -r MyLife-unsigned.zip Runner.app
+    artifacts:
+      - build/ios/iphoneos/MyLife-unsigned.zip
+
+  # 2) Подписанный IPA. Требует платного Apple Developer аккаунта и
+  #    интеграции App Store Connect в Codemagic (Teams → Integrations),
+  #    названной ниже как `codemagic`. Без неё workflow упадёт на подписи.
+  ios-release:
+    name: iOS — подписанный IPA (App Store / TestFlight)
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: kz.mylife.mylife
+      vars:
+        BUNDLE_ID: kz.mylife.mylife
+        # Apple ID приложения из App Store Connect (App Information → Apple ID).
+        # Заменить после создания записи приложения; до этого номер сборки = 1.
+        APP_STORE_APPLE_ID: "REPLACE_WITH_APPLE_ID"
+    triggering:
+      events: [tag]
+      tag_patterns:
+        - pattern: 'v*'
+    scripts:
+      - name: "Подпись — профили из App Store Connect"
+        script: xcode-project use-profiles
+      - name: Зависимости
+        script: flutter pub get
+      - name: Генерация кода Drift
+        script: dart run build_runner build --delete-conflicting-outputs
+      - name: Анализатор и тесты
+        script: |
+          flutter analyze
+          flutter test
+      - name: Номер сборки
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          echo "BUILD_NUMBER=$((LATEST + 1))" >> $CM_ENV
+      - name: Сборка IPA
+        script: |
+          flutter build ipa --release \
+            --build-number=$BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

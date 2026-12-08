@@ -1,0 +1,221 @@
+import 'dart:io';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/charts.dart';
+import '../../../core/widgets/forms.dart';
+import '../../../core/widgets/page.dart';
+import '../../../data/database/app_database.dart';
+import '../data/fitness_repository.dart';
+import '../domain/fitness_calc.dart';
+import '../providers/fitness_providers.dart';
+import 'fitness_forms.dart';
+
+class MeasurementsScreen extends ConsumerStatefulWidget {
+  const MeasurementsScreen({super.key});
+  @override
+  ConsumerState<MeasurementsScreen> createState() => _MeasurementsScreenState();
+}
+
+class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
+  String _field = 'weight';
+  int? _aId;
+  int? _bId;
+
+  @override
+  Widget build(BuildContext context) {
+    final snap = ref.watch(fitnessSnapshotProvider);
+    return PageScaffold(
+      title: 'Измерения тела',
+      actions: [IconButton(icon: const Icon(CupertinoIcons.add), onPressed: () => showMeasurementForm(context))],
+      children: [AsyncView<FitnessSnapshot>(value: snap, builder: _body)],
+    );
+  }
+
+  Widget _body(FitnessSnapshot s) {
+    final pal = AppPalette.of(context);
+    final list = s.measurements;
+    if (list.isEmpty) {
+      return EmptyState(
+        icon: Icons.straighten_rounded,
+        title: 'Замеров пока нет',
+        message: 'Записывайте вес и объёмы раз в неделю — здесь появятся сравнение и графики.',
+        actionLabel: 'Добавить замер',
+        onAction: () => showMeasurementForm(context),
+      );
+    }
+    final field = MeasureField.all.firstWhere((f) => f.key == _field);
+    final series = MeasurementCalc.series(list, field);
+    final a = list.firstWhere((m) => m.id == _aId, orElse: () => list.first);
+    final b = list.length > 1 ? list.firstWhere((m) => m.id == _bId, orElse: () => list[1]) : null;
+    final deltas = MeasurementCalc.compare(a, b);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SectionHeader('График'),
+      AppCard(
+        child: Column(children: [
+          SizedBox(
+            height: 36,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final f in MeasureField.all)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(f.label),
+                      selected: f.key == _field,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _field = f.key),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TimeLineChart(
+            points: [
+              for (final pt in series)
+                SeriesPoint(pt.$1, pt.$2 / (field.unit == 'кг' ? 1000 : 10)),
+            ],
+            format: (v) => v.toStringAsFixed(1),
+          ),
+        ]),
+      ),
+      const SectionHeader('Сравнение'),
+      AppCard(
+        child: Column(children: [
+          Row(children: [
+            Expanded(
+              child: SelectField<int>(
+                label: 'Замер',
+                value: a.id,
+                items: {for (final m in list) m.id: Dates.numeric(m.date)},
+                onChanged: (v) => setState(() => _aId = v),
+              ),
+            ),
+            const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8), child: Text('vs')),
+            Expanded(
+              child: SelectField<int?>(
+                label: 'С замером',
+                value: b?.id,
+                items: {for (final m in list) if (m.id != a.id) m.id: Dates.numeric(m.date)},
+                onChanged: (v) => setState(() => _bId = v),
+              ),
+            ),
+          ]),
+          const SizedBox(height: AppSpacing.md),
+          for (final d in deltas)
+            if (d.current != null || d.previous != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(children: [
+                  Expanded(child: Text(d.field.label)),
+                  SizedBox(
+                      width: 70,
+                      child: Text(d.previous == null ? '—' : d.field.format(d.previous!),
+                          textAlign: TextAlign.right, style: TextStyle(color: pal.textSecondary))),
+                  SizedBox(
+                      width: 70,
+                      child: Text(d.current == null ? '—' : d.field.format(d.current!),
+                          textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w600))),
+                  SizedBox(
+                    width: 70,
+                    child: Text(
+                      d.delta == null
+                          ? ''
+                          : '${d.delta! > 0 ? '+' : ''}${d.field.format(d.delta!)}',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                          color: d.delta == null || d.delta == 0 ? pal.textSecondary : pal.info, fontSize: 13),
+                    ),
+                  ),
+                ]),
+              ),
+        ]),
+      ),
+      if (s.photos.isNotEmpty) ...[
+        const SectionHeader('Фото прогресса'),
+        SizedBox(
+          height: 150,
+          child: FutureBuilder<Directory>(
+            future: FitnessRepository.photosDir(),
+            builder: (context, dir) {
+              if (!dir.hasData) return const SizedBox();
+              return ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: s.photos.length,
+                separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+                itemBuilder: (_, i) {
+                  final ph = s.photos[i];
+                  final file = File(p.join(dir.data!.path, ph.fileName));
+                  return GestureDetector(
+                    onLongPress: () => _deletePhoto(ph),
+                    child: Column(children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        child: file.existsSync()
+                            ? Image.file(file, width: 100, height: 128, fit: BoxFit.cover)
+                            : Container(width: 100, height: 128, color: pal.surface),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(Dates.short(ph.date), style: Theme.of(context).textTheme.bodySmall),
+                    ]),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+      const SectionHeader('История'),
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 4),
+        child: Column(children: [
+          for (final m in list)
+            ListRow(
+              title: Dates.long(m.date),
+              subtitle: [
+                for (final f in MeasureField.all)
+                  if (f.read(m) != null) '${f.label} ${f.format(f.read(m)!)}'
+              ].take(4).join(' · '),
+              onTap: () => _actions(m),
+            ),
+        ]),
+      ),
+    ]);
+  }
+
+  Future<void> _deletePhoto(ProgressPhoto ph) async {
+    final ok = await confirmDelete(context, title: 'Удалить фото?');
+    if (ok && mounted) await ref.read(fitnessRepositoryProvider).deletePhoto(ph);
+  }
+
+  Future<void> _actions(BodyMeasurement m) async {
+    final r = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(title: const Text('Редактировать'), onTap: () => Navigator.pop(ctx, 'edit')),
+          ListTile(
+              title: Text('Удалить', style: TextStyle(color: AppPalette.of(ctx).error)),
+              onTap: () => Navigator.pop(ctx, 'delete')),
+        ]),
+      ),
+    );
+    if (!mounted) return;
+    if (r == 'edit') showMeasurementForm(context, m: m);
+    if (r == 'delete') {
+      final ok = await confirmDelete(context, title: 'Удалить замер?', message: 'Связанные фото тоже будут удалены.');
+      if (ok && mounted) await runGuarded(context, () => ref.read(fitnessRepositoryProvider).deleteMeasurement(m.id));
+    }
+  }
+}

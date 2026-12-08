@@ -9,7 +9,6 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
-      cocoapods: default
     triggering:
       events: [push, pull_request]
     scripts:
@@ -42,7 +41,6 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
-      cocoapods: default
       ios_signing:
         distribution_type: app_store
         bundle_identifier: kz.mylife.mylife

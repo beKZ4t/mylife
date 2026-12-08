@@ -29,23 +29,37 @@ class HabitCheck extends ConsumerWidget {
     final p = AppPalette.of(context);
     final done = view.doneOn(day);
     final future = Dates.day(day).isAfter(Dates.today());
-    return GestureDetector(
-      onTap: future
-          ? null
-          : () {
-              HapticFeedback.selectionClick();
-              runGuarded(context, () => ref.read(habitsRepositoryProvider).toggle(view.habit.id, day));
-            },
-      child: AnimatedContainer(
-        duration: AppDurations.fast,
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: done ? p.primary : Colors.transparent,
-          shape: BoxShape.circle,
-          border: Border.all(color: done ? p.primary : p.divider, width: 2),
+    final hit = size < 44 ? 44.0 : size; // зона нажатия не меньше 44×44
+    return Semantics(
+      button: true,
+      checked: done,
+      label: view.habit.name,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: future
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                runGuarded(context, () => ref.read(habitsRepositoryProvider).toggle(view.habit.id, day));
+              },
+        child: SizedBox(
+          width: hit,
+          height: hit,
+          child: Center(
+            child: AnimatedContainer(
+              duration: AppDurations.fast,
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: done ? p.primary : Colors.transparent,
+                shape: BoxShape.circle,
+                // Граница пустого кружка — 3:1 к фону, чтобы её было видно.
+                border: Border.all(color: done ? p.primary : p.outline, width: 2),
+              ),
+              child: done ? Icon(Icons.check_rounded, size: size * 0.6, color: p.onPrimary) : null,
+            ),
+          ),
         ),
-        child: done ? Icon(Icons.check_rounded, size: size * 0.6, color: const Color(0xFF06140A)) : null,
       ),
     );
   }
@@ -200,7 +214,7 @@ class _HabitFormState extends ConsumerState<_HabitForm> {
                   ),
                   child: Text(Dates.weekdaysShort[d - 1],
                       style: TextStyle(
-                          color: (_days & HabitCalc.bit(d)) != 0 ? const Color(0xFF06140A) : p.text,
+                          color: (_days & HabitCalc.bit(d)) != 0 ? p.onPrimary : p.text,
                           fontWeight: FontWeight.w600,
                           fontSize: 12)),
                 ),

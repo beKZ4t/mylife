@@ -120,7 +120,20 @@ class MetricTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: t.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+        // В узких колонках (2–3 метрики в ряд) подпись может занять 2 строки.
+        // Высота под 2 строки резервируется всегда, чтобы значения соседних
+        // метрик стояли на одной линии. Во всю ширину — одна строка.
+        LayoutBuilder(builder: (context, c) {
+          final style = t.labelMedium!;
+          final narrow = c.maxWidth < 200;
+          final text = Text(label,
+              style: style, maxLines: narrow ? 2 : 1, overflow: TextOverflow.ellipsis);
+          if (!narrow) return text;
+          final lineH = MediaQuery.textScalerOf(context).scale(style.fontSize!) * 1.3;
+          return SizedBox(
+              height: lineH * 2,
+              child: Align(alignment: Alignment.bottomLeft, child: text));
+        }),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,

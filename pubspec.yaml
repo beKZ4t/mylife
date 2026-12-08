@@ -41,6 +41,19 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Inter 4.1 (OFL, rsms/inter), урезан до латиницы и кириллицы.
+  # Используется в веб-версии; iOS-приложение берёт системный SF Pro.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
 
 flutter_launcher_icons:
   ios: true

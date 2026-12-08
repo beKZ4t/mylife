@@ -194,11 +194,11 @@ class _QuickActions extends ConsumerWidget {
       }),
       (CupertinoIcons.checkmark_seal_fill, 'Привычка', p.secondary,
           () => showTodayHabitsSheet(context)),
-      (CupertinoIcons.square_list_fill, 'Задача', const Color(0xFFB98AF0),
+      (CupertinoIcons.square_list_fill, 'Задача', p.violet,
           () => showTaskForm(context)),
     ];
     return SizedBox(
-      height: 86,
+      height: 88,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
@@ -207,7 +207,7 @@ class _QuickActions extends ConsumerWidget {
         itemBuilder: (context, i) {
           final a = actions[i];
           return SizedBox(
-            width: 78,
+            width: 88,
             child: AppCard(
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
               onTap: a.$4,
@@ -216,10 +216,12 @@ class _QuickActions extends ConsumerWidget {
                 children: [
                   Icon(a.$1, color: a.$3, size: 26),
                   const SizedBox(height: 6),
-                  Text(a.$2,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(color: p.text),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(a.$2,
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: p.text),
+                        maxLines: 1),
+                  ),
                 ],
               ),
             ),

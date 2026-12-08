@@ -310,7 +310,7 @@ class _MonthGrid extends ConsumerWidget {
                         style: TextStyle(
                             fontSize: 12,
                             color: done
-                                ? const Color(0xFF06140A)
+                                ? p.onPrimary
                                 : (future || !sched ? p.textSecondary.withValues(alpha: 0.5) : p.text))),
                   ),
                 );

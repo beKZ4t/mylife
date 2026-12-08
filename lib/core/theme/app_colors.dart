@@ -25,6 +25,10 @@ class AppColors {
   static const lightTextSecondary = Color(0xFF5E6B62);
 }
 
+// Контраст (WCAG): основной/вторичный текст ≥ 4,5:1 к фону и карточкам
+// в обеих темах; [AppPalette.outline] (границы полей ввода) ≥ 3:1 к фону
+// листа. Проверено расчётом при подборе значений.
+
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
@@ -39,6 +43,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.warning,
     required this.info,
     required this.divider,
+    required this.outline,
+    required this.onPrimary,
+    required this.violet,
+    required this.pink,
   });
 
   final Color background;
@@ -53,6 +61,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color info;
   final Color divider;
 
+  /// Граница интерактивных полей (≥ 3:1 к фону).
+  final Color outline;
+
+  /// Текст и иконки поверх [primary].
+  final Color onPrimary;
+
+  /// Дополнительные акценты (задачи, рассрочки, графики).
+  final Color violet;
+  final Color pink;
+
   /// Цвет «положительного» значения (доход, рост).
   Color get positive => primary;
 
@@ -64,8 +82,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
         primary,
         info,
         warning,
-        const Color(0xFFB98AF0),
-        const Color(0xFFF08AB4),
+        violet,
+        pink,
         secondary,
         const Color(0xFF5FD3D3),
         textSecondary,
@@ -82,21 +100,30 @@ class AppPalette extends ThemeExtension<AppPalette> {
     error: AppColors.error,
     warning: AppColors.warning,
     info: AppColors.info,
-    divider: Color(0xFF243028),
+    divider: Color(0xFF2A372F),
+    outline: Color(0xFF56685C),
+    onPrimary: Color(0xFF06140A),
+    violet: Color(0xFFB98AF0),
+    pink: Color(0xFFF08AB4),
   );
 
   static const light = AppPalette(
     background: AppColors.lightBackground,
     surface: AppColors.lightSurface,
     card: AppColors.lightCard,
-    primary: AppColors.secondary,
-    secondary: AppColors.secondary,
+    // Светлая тема: акценты затемнены до ≥ 4,5:1 на белом.
+    primary: Color(0xFF1B7F40),
+    secondary: Color(0xFF1B7F40),
     text: AppColors.lightText,
     textSecondary: AppColors.lightTextSecondary,
-    error: Color(0xFFD84B4B),
-    warning: Color(0xFFC08A1E),
-    info: Color(0xFF3B78D8),
+    error: Color(0xFFBF3A3A),
+    warning: Color(0xFF8F650C),
+    info: Color(0xFF2B62B8),
     divider: Color(0xFFE1E8E3),
+    outline: Color(0xFF87938B),
+    onPrimary: Color(0xFFFFFFFF),
+    violet: Color(0xFF7A4FC4),
+    pink: Color(0xFFB8457A),
   );
 
   static AppPalette of(BuildContext context) =>
@@ -121,6 +148,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       warning: l(warning, other.warning),
       info: l(info, other.info),
       divider: l(divider, other.divider),
+      outline: l(outline, other.outline),
+      onPrimary: l(onPrimary, other.onPrimary),
+      violet: l(violet, other.violet),
+      pink: l(pink, other.pink),
     );
   }
 }

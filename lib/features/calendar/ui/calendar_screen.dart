@@ -19,9 +19,9 @@ Color eventColor(AppPalette p, CalendarEventType t) => switch (t) {
       CalendarEventType.workout => p.warning,
       CalendarEventType.measurement => p.info,
       CalendarEventType.loanPayment => p.error,
-      CalendarEventType.installmentPayment => const Color(0xFFF08AB4),
+      CalendarEventType.installmentPayment => p.pink,
       CalendarEventType.depositTopUp => p.secondary,
-      CalendarEventType.task => const Color(0xFFB98AF0),
+      CalendarEventType.task => p.violet,
       CalendarEventType.habits => p.primary,
     };
 

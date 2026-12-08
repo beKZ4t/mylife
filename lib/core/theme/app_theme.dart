@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
@@ -40,9 +41,9 @@ class AppTheme {
     final scheme = ColorScheme(
       brightness: b,
       primary: p.primary,
-      onPrimary: const Color(0xFF06140A),
+      onPrimary: p.onPrimary,
       secondary: p.secondary,
-      onSecondary: const Color(0xFF06140A),
+      onSecondary: p.onPrimary,
       error: p.error,
       onError: const Color(0xFF1A0606),
       surface: p.surface,
@@ -57,14 +58,38 @@ class AppTheme {
       brightness: b,
       colorScheme: scheme,
       scaffoldBackgroundColor: p.background,
-      fontFamily: '.SF Pro Text',
+      // iOS-приложение — системный SF Pro; в вебе его нет, поэтому
+      // встроенный Inter (близок к SF, есть кириллица и знак ₸).
+      fontFamily: kIsWeb ? 'Inter' : '.SF Pro Text',
       platform: TargetPlatform.iOS,
       extensions: [p],
-      splashFactory: NoSplash.splashFactory,
-      highlightColor: Colors.transparent,
+      // Видимая обратная связь на нажатие (раньше её не было вовсе).
+      splashFactory: InkRipple.splashFactory,
+      splashColor: p.primary.withValues(alpha: 0.10),
+      highlightColor: p.text.withValues(alpha: 0.05),
     );
 
-    final t = base.textTheme.apply(bodyColor: p.text, displayColor: p.text);
+    // Табличные цифры: суммы и счётчики не «прыгают» по ширине.
+    const tnum = [FontFeature.tabularFigures()];
+    final t0 = base.textTheme.apply(bodyColor: p.text, displayColor: p.text);
+    TextStyle? n(TextStyle? s) => s?.copyWith(fontFeatures: tnum);
+    final t = t0.copyWith(
+      displayLarge: n(t0.displayLarge),
+      displayMedium: n(t0.displayMedium),
+      displaySmall: n(t0.displaySmall),
+      headlineLarge: n(t0.headlineLarge),
+      headlineMedium: n(t0.headlineMedium),
+      headlineSmall: n(t0.headlineSmall),
+      titleLarge: n(t0.titleLarge),
+      titleMedium: n(t0.titleMedium),
+      titleSmall: n(t0.titleSmall),
+      bodyLarge: n(t0.bodyLarge),
+      bodyMedium: n(t0.bodyMedium),
+      bodySmall: n(t0.bodySmall),
+      labelLarge: n(t0.labelLarge),
+      labelMedium: n(t0.labelMedium),
+      labelSmall: n(t0.labelSmall),
+    );
     final textTheme = t.copyWith(
       displaySmall: t.displaySmall?.copyWith(
           fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -1.2),
@@ -80,11 +105,11 @@ class AppTheme {
           fontSize: 14, fontWeight: FontWeight.w600),
       bodyLarge: t.bodyLarge?.copyWith(fontSize: 16),
       bodyMedium: t.bodyMedium?.copyWith(fontSize: 14),
-      bodySmall: t.bodySmall?.copyWith(fontSize: 12, color: p.textSecondary),
+      bodySmall: t.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: p.textSecondary),
       labelLarge: t.labelLarge?.copyWith(
           fontSize: 15, fontWeight: FontWeight.w600),
       labelMedium: t.labelMedium?.copyWith(
-          fontSize: 12, fontWeight: FontWeight.w500, color: p.textSecondary),
+          fontSize: 13, fontWeight: FontWeight.w500, color: p.textSecondary),
       labelSmall: t.labelSmall?.copyWith(
           fontSize: 11,
           letterSpacing: 0.8,
@@ -94,7 +119,7 @@ class AppTheme {
 
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.sm),
-      borderSide: BorderSide(color: p.divider),
+      borderSide: BorderSide(color: p.outline),
     );
 
     return base.copyWith(
@@ -127,7 +152,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         height: 64,
         labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: s.contains(WidgetState.selected)
                   ? p.primary
@@ -156,7 +181,7 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: p.primary,
-          foregroundColor: const Color(0xFF06140A),
+          foregroundColor: p.onPrimary,
           minimumSize: const Size.fromHeight(50),
           textStyle: textTheme.labelLarge,
           shape: RoundedRectangleBorder(
@@ -167,7 +192,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: p.text,
           minimumSize: const Size.fromHeight(48),
-          side: BorderSide(color: p.divider),
+          side: BorderSide(color: p.outline),
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.md)),
         ),
@@ -177,7 +202,7 @@ class AppTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: p.primary,
-        foregroundColor: const Color(0xFF06140A),
+        foregroundColor: p.onPrimary,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md)),
       ),

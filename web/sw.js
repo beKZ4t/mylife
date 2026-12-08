@@ -2,7 +2,7 @@
 // Так обновления приходят сразу, а без интернета приложение открывается
 // из последней загруженной версии. Данные пользователя здесь не хранятся —
 // они в базе браузера (IndexedDB/OPFS).
-const CACHE = 'mylife-v1';
+const CACHE = 'mylife-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -19,8 +19,13 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (!url.protocol.startsWith('http')) return;
+  // Загрузчик и страницу всегда перепроверяем на сервере (минуя HTTP-кэш
+  // GitHub Pages на 10 минут), иначе новая версия приходит с задержкой.
+  const path = url.pathname;
+  const fresh = req.mode === 'navigate' || /\/(index\.html|flutter_bootstrap\.js|version\.json|manifest\.json)?$/.test(path);
+  // Navigate-запрос нельзя пересоздать с init, поэтому — по URL.
   event.respondWith(
-    fetch(req)
+    (fresh ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req))
       .then((res) => {
         if (res && (res.ok || res.type === 'opaque')) {
           const copy = res.clone();

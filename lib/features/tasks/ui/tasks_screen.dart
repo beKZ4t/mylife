@@ -110,11 +110,20 @@ class TaskTile extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(children: [
             GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () {
                 HapticFeedback.selectionClick();
                 repo.setDone(task, !done);
               },
-              child: AnimatedContainer(
+              // Видимый кружок 26, зона нажатия 44×44 (норма iOS).
+              child: Semantics(
+                checked: done,
+                label: done ? 'Отметить невыполненной' : 'Отметить выполненной',
+                child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                child: AnimatedContainer(
                 duration: AppDurations.fast,
                 width: 26,
                 height: 26,
@@ -123,10 +132,13 @@ class TaskTile extends ConsumerWidget {
                   color: done ? p.primary : Colors.transparent,
                   border: Border.all(color: done ? p.primary : prioColor, width: 2),
                 ),
-                child: done ? const Icon(Icons.check_rounded, size: 16, color: Color(0xFF06140A)) : null,
+                child: done ? Icon(Icons.check_rounded, size: 16, color: p.onPrimary) : null,
+              ),
+              ),
+              ),
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
+            const SizedBox(width: AppSpacing.xs),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(task.title,

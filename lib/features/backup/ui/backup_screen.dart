@@ -1,13 +1,13 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/errors/domain_exception.dart';
+import '../../../core/storage/local_store.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -20,12 +20,8 @@ import '../data/backup_service.dart';
 final backupServiceProvider = Provider((ref) => BackupService(ref.watch(databaseProvider)));
 
 /// Список локальных копий (в т.ч. автоматических перед восстановлением).
-final localBackupsProvider = FutureProvider.autoDispose<List<File>>((ref) async {
-  final dir = await ref.watch(backupServiceProvider).backupsDir();
-  final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.json')).toList()
-    ..sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
-  return files;
-});
+final localBackupsProvider = FutureProvider.autoDispose<List<BackupEntry>>(
+    (ref) => ref.watch(backupServiceProvider).store.list());
 
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
@@ -90,9 +86,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             child: Column(children: [
               for (final f in local.take(15))
                 ListRow(
-                  title: p.basename(f.path),
+                  title: f.name,
                   subtitle:
-                      '${Dates.numeric(f.statSync().modified)} ${Dates.time(f.statSync().modified)} · ${(f.lengthSync() / 1024).toStringAsFixed(0)} КБ',
+                      '${Dates.numeric(f.modified)} ${Dates.time(f.modified)} · ${(f.size / 1024).toStringAsFixed(0)} КБ',
                   onTap: () => _localActions(f),
                 ),
             ]),
@@ -106,9 +102,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   Future<void> _export() async {
     setState(() => _busy = true);
     try {
-      final file = await ref.read(backupServiceProvider).exportToFile();
+      final entry = await ref.read(backupServiceProvider).exportLocal();
       ref.invalidate(localBackupsProvider);
-      await _share(file);
+      await _share(entry);
     } catch (e) {
       if (mounted) showSnack(context, 'Не удалось экспортировать: $e', error: true);
     } finally {
@@ -116,10 +112,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     }
   }
 
-  Future<void> _share(File file) async {
+  Future<void> _share(BackupEntry entry) async {
+    final file = await ref.read(backupServiceProvider).store.toXFile(entry);
+    if (!mounted) return;
     final box = context.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(ShareParams(
-      files: [XFile(file.path, mimeType: 'application/json')],
+      files: [file],
+      fileNameOverrides: [entry.name],
+      downloadFallbackEnabled: true,
       subject: 'MyLife backup',
       sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
     ));
@@ -127,16 +127,17 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
   Future<void> _pickAndRestore() async {
     final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['json']);
-    if (files.isEmpty || files.first.path == null) return;
-    await _restore(File(files.first.path!));
+    if (files.isEmpty) return;
+    final file = files.first;
+    await _restore(() async => utf8.decode(await file.readAsBytes()));
   }
 
-  Future<void> _restore(File file) async {
+  Future<void> _restore(Future<String> Function() readJson) async {
     final service = ref.read(backupServiceProvider);
     final String json;
     final BackupInfo info;
     try {
-      json = await file.readAsString();
+      json = await readJson();
       info = service.validate(json);
     } on DomainException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
@@ -159,7 +160,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     try {
       final safety = await service.restore(json);
       ref.invalidate(localBackupsProvider);
-      if (mounted) showSnack(context, 'Данные восстановлены. Предыдущие сохранены в ${p.basename(safety.path)}');
+      if (mounted) showSnack(context, 'Данные восстановлены. Предыдущие сохранены в ${safety.name}');
     } on DomainException catch (e) {
       if (mounted) showSnack(context, e.message, error: true);
     } catch (e) {
@@ -169,7 +170,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     }
   }
 
-  Future<void> _localActions(File f) async {
+  Future<void> _localActions(BackupEntry f) async {
     final r = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -177,19 +178,19 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           ListTile(title: const Text('Поделиться'), onTap: () => Navigator.pop(ctx, 'share')),
           ListTile(title: const Text('Восстановить из этой копии'), onTap: () => Navigator.pop(ctx, 'restore')),
           ListTile(
-              title: Text('Удалить файл', style: TextStyle(color: AppPalette.of(ctx).error)),
+              title: Text('Удалить копию', style: TextStyle(color: AppPalette.of(ctx).error)),
               onTap: () => Navigator.pop(ctx, 'delete')),
         ]),
       ),
     );
     if (!mounted) return;
     if (r == 'share') await _share(f);
-    if (r == 'restore') await _restore(f);
+    if (r == 'restore') await _restore(() => ref.read(backupServiceProvider).store.read(f));
     if (!mounted) return;
     if (r == 'delete') {
-      final ok = await confirmDelete(context, title: 'Удалить файл копии?', message: 'Файл будет удалён безвозвратно.');
+      final ok = await confirmDelete(context, title: 'Удалить копию?', message: 'Копия будет удалена безвозвратно.');
       if (ok) {
-        await f.delete();
+        await ref.read(backupServiceProvider).store.delete(f);
         ref.invalidate(localBackupsProvider);
       }
     }

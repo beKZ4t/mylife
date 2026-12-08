@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -76,6 +77,8 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
             onChanged: (v) => setState(() => _goalId = v),
           ),
         ],
+        // В веб-версии нет локальных уведомлений по расписанию.
+        if (!kIsWeb) ...[
         formGap,
         DateField(
           label: 'Напоминание',
@@ -84,6 +87,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
           clearable: true,
           onChanged: (v) => setState(() => _reminder = v),
         ),
+        ],
         const SizedBox(height: AppSpacing.xl),
         FilledButton(onPressed: _save, child: const Text('Сохранить')),
       ]),
@@ -119,7 +123,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
     });
     if (!ok || !mounted) return;
     var enabled = true;
-    if (_reminder != null) enabled = await enableNotifications(ref, NotifKeys.tasks);
+    if (_reminder != null && !kIsWeb) enabled = await enableNotifications(ref, NotifKeys.tasks);
     if (!mounted) return;
     if (!enabled) {
       showSnack(context, 'Задача сохранена, но уведомления не разрешены в настройках iOS', error: true);

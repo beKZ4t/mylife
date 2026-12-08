@@ -52,3 +52,4 @@ app.*.map.json
 *.mobileprovision
 *.cer
 .env
+.claude/

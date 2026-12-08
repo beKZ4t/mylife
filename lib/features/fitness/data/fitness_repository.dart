@@ -1,11 +1,9 @@
-import 'dart:io';
-
+import 'package:cross_file/cross_file.dart';
 import 'package:drift/drift.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../../../data/database/app_database.dart';
 import '../../../core/errors/domain_exception.dart';
+import '../../../core/storage/local_store.dart';
 import '../domain/fitness_calc.dart';
 
 class WorkoutExerciseView {
@@ -80,8 +78,11 @@ class FitnessSnapshot {
 }
 
 class FitnessRepository {
-  FitnessRepository(this.db);
+  FitnessRepository(this.db, {PhotoStore? photos}) : photos = photos ?? createPhotoStore(db);
   final AppDatabase db;
+
+  /// Файлы фото: на iOS — папка приложения, в вебе — база.
+  final PhotoStore photos;
 
   List<TableInfo<Table, dynamic>> get watchedTables => [
         db.bodyMeasurements,
@@ -201,25 +202,15 @@ class FitnessRepository {
           ..where((t) => t.measurementId.equals(id)))
         .get();
     for (final ph in photos) {
-      await _deletePhotoFile(ph.fileName);
+      await this.photos.delete(ph.fileName);
     }
     await (db.delete(db.bodyMeasurements)..where((t) => t.id.equals(id))).go();
   }
 
   // --------------------------------- Photos ----------------------------------
 
-  static Future<Directory> photosDir() async {
-    final docs = await getApplicationDocumentsDirectory();
-    final dir = Directory(p.join(docs.path, 'progress_photos'));
-    if (!dir.existsSync()) dir.createSync(recursive: true);
-    return dir;
-  }
-
-  Future<void> addPhoto(String sourcePath, {int? measurementId, DateTime? date}) async {
-    final dir = await photosDir();
-    final name =
-        'photo_${DateTime.now().millisecondsSinceEpoch}${p.extension(sourcePath)}';
-    await File(sourcePath).copy(p.join(dir.path, name));
+  Future<void> addPhoto(XFile source, {int? measurementId, DateTime? date}) async {
+    final name = await photos.save(source);
     await db.into(db.progressPhotos).insert(ProgressPhotosCompanion.insert(
         measurementId: Value(measurementId),
         date: date ?? DateTime.now(),
@@ -227,17 +218,8 @@ class FitnessRepository {
   }
 
   Future<void> deletePhoto(ProgressPhoto photo) async {
-    await _deletePhotoFile(photo.fileName);
+    await photos.delete(photo.fileName);
     await (db.delete(db.progressPhotos)..where((t) => t.id.equals(photo.id))).go();
-  }
-
-  Future<void> _deletePhotoFile(String name) async {
-    try {
-      final f = File(p.join((await photosDir()).path, name));
-      if (f.existsSync()) await f.delete();
-    } catch (_) {
-      // Файл уже отсутствует — запись всё равно удаляем.
-    }
   }
 
   // -------------------------------- Exercises --------------------------------

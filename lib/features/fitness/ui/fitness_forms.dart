@@ -28,7 +28,7 @@ class _MeasurementFormState extends ConsumerState<_MeasurementForm> {
       f.key: TextEditingController(
           text: widget.m == null || f.read(widget.m!) == null ? '' : f.format(f.read(widget.m!)!)),
   };
-  final _photos = <String>[];
+  final _photos = <XFile>[];
 
   int _scale(MeasureField f) => f.unit == 'кг' ? 1000 : 10;
 
@@ -98,7 +98,7 @@ class _MeasurementFormState extends ConsumerState<_MeasurementForm> {
     );
     if (src == null) return;
     final x = await ImagePicker().pickImage(source: src, maxWidth: 1600, imageQuality: 85);
-    if (x != null) setState(() => _photos.add(x.path));
+    if (x != null) setState(() => _photos.add(x));
   }
 
   Future<void> _save() async {

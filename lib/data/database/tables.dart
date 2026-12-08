@@ -590,3 +590,20 @@ class AppSettings extends Table {
   @override
   Set<Column> get primaryKey => {key};
 }
+
+/// Двоичные данные, которые на iOS лежат файлами, а в веб-версии хранятся
+/// в базе: фото прогресса (kind = 'photo') и локальные резервные копии
+/// (kind = 'backup'). В JSON-бэкап не входит.
+@DataClassName('LocalBlob')
+class LocalBlobs extends Table {
+  @override
+  String get tableName => 'local_blobs';
+
+  TextColumn get name => text()();
+  TextColumn get kind => text()();
+  BlobColumn get data => blob()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {name};
+}

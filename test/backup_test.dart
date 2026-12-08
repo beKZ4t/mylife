@@ -1,8 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cross_file/cross_file.dart';
 import 'package:mylife/core/errors/domain_exception.dart';
+import 'package:mylife/core/storage/local_store.dart';
+import 'package:mylife/features/fitness/data/fitness_repository.dart';
 import 'package:mylife/data/database/app_database.dart';
 import 'package:mylife/features/backup/data/backup_service.dart';
 import 'package:mylife/features/finance/data/finance_repository.dart';
@@ -18,7 +22,7 @@ void main() {
   setUp(() async {
     db = newTestDb();
     tmp = await Directory.systemTemp.createTemp('mylife_backup_test');
-    service = BackupService(db, documentsDir: () async => tmp);
+    service = BackupService(db, store: FileBackupStore(() async => tmp));
   });
   tearDown(() async {
     await db.close();
@@ -43,9 +47,10 @@ void main() {
 
     final other = newTestDb();
     final otherTmp = await Directory.systemTemp.createTemp('mylife_backup_other');
-    final otherService = BackupService(other, documentsDir: () async => otherTmp);
+    final otherService = BackupService(other, store: FileBackupStore(() async => otherTmp));
     final safety = await otherService.restore(json);
-    expect(safety.existsSync(), isTrue); // копия перед восстановлением
+    expect(safety.name, startsWith('pre_restore_')); // копия перед восстановлением
+    expect(File('${otherTmp.path}/backups/${safety.name}').existsSync(), isTrue);
     final s = await FinanceRepository(other).loadSnapshot();
     expect(s.accounts.single.name, 'Kaspi');
     expect(s.transactions.single.comment, 'Обед');
@@ -63,10 +68,11 @@ void main() {
 
   test('восстановление заменяет текущие данные; файл экспорта пишется на диск', () async {
     await seed(db);
-    final file = await service.exportToFile();
-    expect(file.existsSync(), isTrue);
+    final entry = await service.exportLocal();
+    expect(File('${tmp.path}/backups/${entry.name}').existsSync(), isTrue);
+    expect((await service.store.list()).map((e) => e.name), contains(entry.name));
     await FinanceRepository(db).addAccount(name: 'Лишний', type: 'cash');
-    await service.restore(await file.readAsString());
+    await service.restore(await service.store.read(entry));
     final s = await FinanceRepository(db).loadSnapshot();
     expect(s.accounts.map((a) => a.name), ['Kaspi']);
   });
@@ -116,6 +122,39 @@ void main() {
       final s = await FinanceRepository(db).loadSnapshot();
       expect(s.accounts.single.name, 'Kaspi');
       expect(s.transactions, hasLength(1));
+    });
+  });
+
+  group('веб-хранилище (таблица local_blobs)', () {
+    test('копии: сохранить, список, чтение, восстановление, удаление', () async {
+      await seed(db);
+      final web = BackupService(db, store: DbBackupStore(db));
+      final e = await web.exportLocal();
+      expect((await web.store.list()).single.name, e.name);
+      await FinanceRepository(db).addAccount(name: 'Лишний', type: 'cash');
+      final safety = await web.restore(await web.store.read(e));
+      expect((await FinanceRepository(db).loadSnapshot()).accounts.map((a) => a.name), ['Kaspi']);
+      // Копия перед восстановлением тоже в базе и пережила restore.
+      expect((await web.store.list()).map((x) => x.name), containsAll([e.name, safety.name]));
+      final x = await web.store.toXFile(e);
+      expect(utf8.decode(await x.readAsBytes()), await web.store.read(e));
+      await web.store.delete(e);
+      expect((await web.store.list()).map((x) => x.name), [safety.name]);
+      // local_blobs не попадает в JSON-экспорт.
+      final tables = (jsonDecode(await web.exportJson()) as Map)['tables'] as Map;
+      expect(tables.containsKey('local_blobs'), isFalse);
+    });
+
+    test('фото: сохранить, прочитать, удалить; очистка данных удаляет фото, но не копии', () async {
+      final repo = FitnessRepository(db, photos: DbPhotoStore(db));
+      await repo.addPhoto(XFile.fromData(Uint8List.fromList([1, 2, 3]), name: 'p.jpg'));
+      final ph = (await db.select(db.progressPhotos).get()).single;
+      expect(ph.fileName, endsWith('.jpg'));
+      expect(await repo.photos.load(ph.fileName), [1, 2, 3]);
+      await DbBackupStore(db).save('keep.json', '{}');
+      await db.wipeAllData();
+      expect(await repo.photos.load(ph.fileName), isNull);
+      expect((await DbBackupStore(db).list()).single.name, 'keep.json');
     });
   });
 }

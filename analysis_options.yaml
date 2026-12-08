@@ -5,6 +5,7 @@ analyzer:
     - "**/*.g.dart"
     - build/**
     - ios/**
+    - web/**
   errors:
     invalid_annotation_target: ignore
     recursive_getters: ignore

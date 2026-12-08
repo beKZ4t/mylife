@@ -1,11 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../../../core/errors/domain_exception.dart';
+import '../../../core/storage/local_store.dart';
 import '../../../data/database/app_database.dart';
 
 class BackupInfo {
@@ -25,13 +23,13 @@ class BackupInfo {
 
 /// Экспорт/импорт всех данных в JSON.
 /// Формат: {app, format, formatVersion, schemaVersion, exportedAt, tables{}}.
-/// Фотографии прогресса (файлы) в JSON не входят — только записи о них.
+/// Фотографии прогресса в JSON не входят — только записи о них.
+/// Локальные копии хранит [store]: файлы на iOS, база в веб-версии.
 class BackupService {
-  BackupService(this.db, {Future<Directory> Function()? documentsDir})
-      : _documentsDir = documentsDir ?? getApplicationDocumentsDirectory;
+  BackupService(this.db, {BackupStore? store}) : store = store ?? createBackupStore(db);
 
   final AppDatabase db;
-  final Future<Directory> Function() _documentsDir;
+  final BackupStore store;
 
   static const appId = 'MyLife';
   static const formatId = 'mylife-backup';
@@ -57,20 +55,13 @@ class BackupService {
   Future<String> exportJson() async =>
       const JsonEncoder.withIndent(' ').convert(await exportMap());
 
-  Future<Directory> backupsDir() async {
-    final dir = Directory(p.join((await _documentsDir()).path, 'backups'));
-    if (!dir.existsSync()) dir.createSync(recursive: true);
-    return dir;
-  }
-
-  Future<File> exportToFile({String prefix = 'mylife_backup'}) async {
+  /// Сохраняет копию в локальное хранилище.
+  Future<BackupEntry> exportLocal({String prefix = 'mylife_backup'}) async {
     final now = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
     final stamp =
         '${now.year}${two(now.month)}${two(now.day)}_${two(now.hour)}${two(now.minute)}${two(now.second)}';
-    final f = File(p.join((await backupsDir()).path, '${prefix}_$stamp.json'));
-    await f.writeAsString(await exportJson());
-    return f;
+    return store.save('${prefix}_$stamp.json', await exportJson());
   }
 
   /// Проверка формата и версии. Бросает [DomainException] с понятным текстом.
@@ -136,11 +127,11 @@ class BackupService {
   }
 
   /// Восстановление. Перед заменой данных автоматически сохраняет текущие
-  /// данные в файл (возвращается). Всё выполняется в одной транзакции:
+  /// данные в локальную копию (возвращается). Всё выполняется в одной транзакции:
   /// при любой ошибке данные остаются прежними.
-  Future<File> restore(String json) async {
+  Future<BackupEntry> restore(String json) async {
     validate(json);
-    final safety = await exportToFile(prefix: 'pre_restore');
+    final safety = await exportLocal(prefix: 'pre_restore');
     final data = jsonDecode(json) as Map<String, dynamic>;
     final tables = data['tables'] as Map<String, dynamic>;
 

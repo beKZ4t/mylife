@@ -1,9 +1,8 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -146,31 +145,22 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
         const SectionHeader('Фото прогресса'),
         SizedBox(
           height: 150,
-          child: FutureBuilder<Directory>(
-            future: FitnessRepository.photosDir(),
-            builder: (context, dir) {
-              if (!dir.hasData) return const SizedBox();
-              return ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: s.photos.length,
-                separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-                itemBuilder: (_, i) {
-                  final ph = s.photos[i];
-                  final file = File(p.join(dir.data!.path, ph.fileName));
-                  return GestureDetector(
-                    onLongPress: () => _deletePhoto(ph),
-                    child: Column(children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        child: file.existsSync()
-                            ? Image.file(file, width: 100, height: 128, fit: BoxFit.cover)
-                            : Container(width: 100, height: 128, color: pal.surface),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(Dates.short(ph.date), style: Theme.of(context).textTheme.bodySmall),
-                    ]),
-                  );
-                },
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: s.photos.length,
+            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+            itemBuilder: (_, i) {
+              final ph = s.photos[i];
+              return GestureDetector(
+                onLongPress: () => _deletePhoto(ph),
+                child: Column(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    child: _PhotoThumb(ph.fileName),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(Dates.short(ph.date), style: Theme.of(context).textTheme.bodySmall),
+                ]),
               );
             },
           ),
@@ -217,5 +207,29 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
       final ok = await confirmDelete(context, title: 'Удалить замер?', message: 'Связанные фото тоже будут удалены.');
       if (ok && mounted) await runGuarded(context, () => ref.read(fitnessRepositoryProvider).deleteMeasurement(m.id));
     }
+  }
+}
+
+/// Миниатюра фото прогресса (данные из [PhotoStore]).
+class _PhotoThumb extends ConsumerStatefulWidget {
+  const _PhotoThumb(this.name);
+  final String name;
+  @override
+  ConsumerState<_PhotoThumb> createState() => _PhotoThumbState();
+}
+
+class _PhotoThumbState extends ConsumerState<_PhotoThumb> {
+  late final Future<Uint8List?> _bytes =
+      ref.read(fitnessRepositoryProvider).photos.load(widget.name);
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = Container(width: 100, height: 128, color: AppPalette.of(context).surface);
+    return FutureBuilder<Uint8List?>(
+      future: _bytes,
+      builder: (_, snap) => snap.data == null
+          ? empty
+          : Image.memory(snap.data!, width: 100, height: 128, fit: BoxFit.cover, cacheWidth: 300),
+    );
   }
 }

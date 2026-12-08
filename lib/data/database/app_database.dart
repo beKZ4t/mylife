@@ -45,20 +45,29 @@ part 'app_database.g.dart';
   Tasks,
   LifeScoreHistory,
   AppSettings,
+  LocalBlobs,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-      : super(executor ?? driftDatabase(name: 'mylife'));
+      : super(executor ??
+            driftDatabase(
+              name: 'mylife',
+              web: DriftWebOptions(
+                sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+                driftWorker: Uri.parse('drift_worker.js'),
+              ),
+            ));
 
   /// Текущая версия схемы. При изменении схемы — увеличить и добавить шаг
   /// в [migration].onUpgrade.
-  static const currentSchemaVersion = 1;
+  static const currentSchemaVersion = 2;
 
   @override
   int get schemaVersion => currentSchemaVersion;
 
   /// Порядок таблиц, безопасный для вставки (родители раньше детей).
-  /// Используется в резервном копировании.
+  /// Используется в резервном копировании. [localBlobs] сюда намеренно
+  /// не входит: это файлы (фото, локальные копии), а не данные для JSON.
   List<TableInfo<Table, dynamic>> get tablesInInsertOrder => [
         appSettings,
         accounts,
@@ -104,8 +113,8 @@ class AppDatabase extends _$AppDatabase {
           await seedReferenceData();
         },
         onUpgrade: (m, from, to) async {
-          // Пошаговые миграции: for (var v = from; v < to; v++) { ... }
-          // Версия 1 — базовая. Новые шаги добавляются сюда.
+          // v2: таблица local_blobs (фото и копии в веб-версии).
+          if (from < 2) await m.createTable(localBlobs);
           await _createIndexes();
         },
         beforeOpen: (details) async {
@@ -222,6 +231,8 @@ class AppDatabase extends _$AppDatabase {
       for (final t in tablesInInsertOrder.reversed) {
         await customStatement('DELETE FROM "${t.actualTableName}"');
       }
+      // Фото удаляются вместе с данными; локальные копии остаются.
+      await customStatement("DELETE FROM local_blobs WHERE kind = 'photo'");
       await customStatement("DELETE FROM sqlite_sequence");
       await customStatement('PRAGMA foreign_keys = ON');
       await seedReferenceData();

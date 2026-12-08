@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -206,6 +207,7 @@ class _HabitFormState extends ConsumerState<_HabitForm> {
               ),
           ]),
         ],
+        if (!kIsWeb) ...[
         formGap,
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -223,6 +225,7 @@ class _HabitFormState extends ConsumerState<_HabitForm> {
             if (t != null) setState(() => _reminder = t.hour * 60 + t.minute);
           },
         ),
+        ],
         const SizedBox(height: AppSpacing.xl),
         FilledButton(onPressed: _save, child: const Text('Сохранить')),
       ]),
@@ -250,7 +253,7 @@ class _HabitFormState extends ConsumerState<_HabitForm> {
         ));
       }
       // Разрешение спрашиваем только когда пользователь включил напоминание.
-      if (_reminder != null) {
+      if (_reminder != null && !kIsWeb) {
         final prefs = ref.read(prefsValueProvider);
         if (!prefs.notif(NotifKeys.habits)) {
           final granted = await ref.read(notificationServiceProvider).requestPermission();

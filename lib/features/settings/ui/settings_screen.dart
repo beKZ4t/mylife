@@ -1,8 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
@@ -90,15 +90,24 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ]),
         const SectionHeader('Уведомления'),
-        group([
-          for (final key in NotifKeys.labels.keys) _NotifRow(notifKey: key),
-        ]),
-        Padding(
-          padding: const EdgeInsets.only(top: 6, left: 4),
-          child: Text(
-              'Разрешение iOS запрашивается только при включении. Напоминания привычек задаются в самой привычке.',
-              style: Theme.of(context).textTheme.bodySmall),
-        ),
+        if (kIsWeb)
+          AppCard(
+            child: Text(
+                'В веб-версии напоминаний нет: Safari не умеет показывать локальные уведомления по расписанию. '
+                'Они работают только в iOS-приложении.',
+                style: Theme.of(context).textTheme.bodySmall),
+          )
+        else ...[
+          group([
+            for (final key in NotifKeys.labels.keys) _NotifRow(notifKey: key),
+          ]),
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 4),
+            child: Text(
+                'Разрешение iOS запрашивается только при включении. Напоминания привычек задаются в самой привычке.',
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
+        ],
         const SectionHeader('Данные'),
         group([
           ListRow(title: 'Экспорт и импорт', subtitle: 'JSON-копия всех данных', onTap: () => context.go('/more/backup')),
@@ -221,10 +230,10 @@ class SettingsScreen extends ConsumerWidget {
         action: 'Удалить всё');
     if (!second || !context.mounted) return;
     await runGuarded(context, () async {
-      final backup = await ref.read(backupServiceProvider).exportToFile(prefix: 'pre_wipe');
+      final backup = await ref.read(backupServiceProvider).exportLocal(prefix: 'pre_wipe');
       await ref.read(databaseProvider).wipeAllData();
       await ref.read(notificationServiceProvider).cancelAll();
-      if (context.mounted) showSnack(context, 'Данные удалены. Копия: ${p.basename(backup.path)}');
+      if (context.mounted) showSnack(context, 'Данные удалены. Копия: ${backup.name}');
     });
   }
 }

@@ -7,8 +7,6 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../core/utils/dates.dart';
-import '../finance/data/finance_repository.dart';
-import '../habits/data/habits_repository.dart';
 import '../settings/data/settings_repository.dart';
 import '../../data/database/app_database.dart';
 
@@ -17,18 +15,12 @@ class NotifKeys {
   NotifKeys._();
   static const workouts = 'workouts';
   static const measurements = 'measurements';
-  static const habits = 'habits';
-  static const loans = 'loans';
-  static const installments = 'installments';
   static const tasks = 'tasks';
   static const goals = 'goals';
 
   static const labels = {
     workouts: 'Тренировки',
     measurements: 'Еженедельные измерения',
-    habits: 'Привычки',
-    loans: 'Платежи по кредитам',
-    installments: 'Платежи по рассрочкам',
     tasks: 'Задачи',
     goals: 'Дедлайны целей',
   };
@@ -106,16 +98,9 @@ class NotificationService {
     return d;
   }
 
-  static DateTime nextDaily(int minutes, DateTime now) {
-    final d = DateTime(now.year, now.month, now.day, minutes ~/ 60, minutes % 60);
-    return d.isAfter(now) ? d : d.add(const Duration(days: 1));
-  }
-
   /// Перепланирует все уведомления по текущим данным и настройкам.
   Future<void> rescheduleAll({
     required AppPrefs prefs,
-    required FinanceSnapshot? finance,
-    required HabitsSnapshot? habits,
     required List<Task> tasks,
     required List<Goal> goals,
   }) async {
@@ -145,38 +130,6 @@ class NotificationService {
       await schedule(nextWeekday(prefs.measurementWeekday, minutes, now),
           'Измерения тела', 'Время еженедельного замера',
           repeat: DateTimeComponents.dayOfWeekAndTime);
-    }
-    if (prefs.notif(NotifKeys.habits) && habits != null) {
-      for (final h in habits.active) {
-        final m = h.habit.reminderMinutes;
-        if (m == null) continue;
-        if (h.habit.scheduleType == 'daily') {
-          await schedule(nextDaily(m, now), h.habit.name, 'Отметьте привычку',
-              repeat: DateTimeComponents.time);
-        } else {
-          for (var wd = 1; wd <= 7; wd++) {
-            if ((h.habit.weekdays & (1 << (wd - 1))) == 0) continue;
-            await schedule(nextWeekday(wd, m, now), h.habit.name,
-                'Отметьте привычку', repeat: DateTimeComponents.dayOfWeekAndTime);
-          }
-        }
-      }
-    }
-    if (prefs.notif(NotifKeys.loans) && finance != null) {
-      for (final l in finance.loans) {
-        final d = l.loan.nextPaymentDate;
-        if (l.loan.closed || d == null) continue;
-        final at = DateTime(d.year, d.month, d.day - 1, 10);
-        await schedule(at, 'Платёж по кредиту', '${l.loan.name}: платёж завтра');
-      }
-    }
-    if (prefs.notif(NotifKeys.installments) && finance != null) {
-      for (final i in finance.installments) {
-        final d = i.summary.nextDate;
-        if (i.summary.isClosed || d == null) continue;
-        final at = DateTime(d.year, d.month, d.day - 1, 10);
-        await schedule(at, 'Платёж по рассрочке', '${i.installment.name}: платёж завтра');
-      }
     }
     if (prefs.notif(NotifKeys.tasks)) {
       for (final t in tasks) {

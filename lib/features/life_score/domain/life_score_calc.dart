@@ -1,63 +1,42 @@
 /// Веса направлений (в процентах, сумма может быть любой — нормируется).
 class LifeScoreWeights {
   const LifeScoreWeights({
-    this.finance = 20,
-    this.fitness = 30,
-    this.habits = 30,
-    this.goalsTasks = 20,
+    this.fitness = 60,
+    this.goalsTasks = 40,
   });
-  final int finance;
   final int fitness;
-  final int habits;
   final int goalsTasks;
 
   static const defaults = LifeScoreWeights();
 
   Map<String, int> toMap() => {
-        'finance': finance,
         'fitness': fitness,
-        'habits': habits,
         'goalsTasks': goalsTasks,
       };
 
-  factory LifeScoreWeights.fromMap(Map<String, dynamic> m) => LifeScoreWeights(
-        finance: (m['finance'] as num?)?.toInt() ?? 20,
-        fitness: (m['fitness'] as num?)?.toInt() ?? 30,
-        habits: (m['habits'] as num?)?.toInt() ?? 30,
-        goalsTasks: (m['goalsTasks'] as num?)?.toInt() ?? 20,
-      );
+  /// В сохранённых ранее весах могут быть ключи удалённых направлений
+  /// (финансы, привычки) — они игнорируются, пропорция остальных та же.
+  factory LifeScoreWeights.fromMap(Map<String, dynamic> m) {
+    final w = LifeScoreWeights(
+      fitness: (m['fitness'] as num?)?.toInt() ?? defaults.fitness,
+      goalsTasks: (m['goalsTasks'] as num?)?.toInt() ?? defaults.goalsTasks,
+    );
+    return w.fitness + w.goalsTasks > 0 ? w : defaults;
+  }
 }
 
 /// Входные метрики. Все поля nullable: null — «данных нет», а не ноль.
-/// Ни одна метрика не зависит от размера зарплаты, веса тела или суммы
-/// накоплений — только от поведения и дисциплины.
+/// Ни одна метрика не зависит от веса тела — только от поведения.
 class LifeScoreInput {
   const LifeScoreInput({
-    this.savingsRate,
-    this.budgetsTotal = 0,
-    this.budgetsKept = 0,
-    this.scheduledPayments = 0,
-    this.overduePayments = 0,
     this.workoutsLast7,
     this.workoutTarget = 3,
     this.daysSinceMeasurement,
-    this.habitsScheduled7 = 0,
-    this.habitsDone7 = 0,
     this.tasksDueLast7 = 0,
     this.tasksDoneOnTimeLast7 = 0,
     this.tasksOverdueNow = 0,
     this.goalsOnTrack = const [],
   });
-
-  // Finance
-  /// Норма сбережений за текущий месяц (cash flow / income); null — нет доходов.
-  final double? savingsRate;
-  final int budgetsTotal;
-  final int budgetsKept;
-
-  /// Активные обязательства с платежами (кредиты, рассрочки, долги со сроком).
-  final int scheduledPayments;
-  final int overduePayments;
 
   // Fitness
   /// null — пользователь ещё не вёл тренировки.
@@ -66,10 +45,6 @@ class LifeScoreInput {
 
   /// null — замеров не было.
   final int? daysSinceMeasurement;
-
-  // Habits
-  final int habitsScheduled7;
-  final int habitsDone7;
 
   // Goals & tasks
   final int tasksDueLast7;
@@ -121,28 +96,6 @@ class LifeScoreCalc {
     return (f.map((e) => e.score).reduce((a, b) => a + b) / f.length).round();
   }
 
-  static ComponentScore finance(LifeScoreInput i) {
-    final f = <ScoreFactor>[];
-    if (i.savingsRate != null) {
-      // 20% сбережений и выше = 100; отрицательный поток = 0.
-      final s = _clamp(i.savingsRate! / 0.20 * 100);
-      f.add(ScoreFactor('Норма сбережений', s,
-          '${(i.savingsRate! * 100).round()}% дохода сохранено в этом месяце'));
-    }
-    if (i.budgetsTotal > 0) {
-      f.add(ScoreFactor('Бюджеты', _clamp(i.budgetsKept / i.budgetsTotal * 100),
-          '${i.budgetsKept} из ${i.budgetsTotal} бюджетов не превышены'));
-    }
-    if (i.scheduledPayments > 0) {
-      final s = _clamp(100 - i.overduePayments / i.scheduledPayments * 100);
-      f.add(ScoreFactor('Платежи вовремя', s,
-          i.overduePayments == 0
-              ? 'Просрочек нет'
-              : 'Просрочено: ${i.overduePayments}'));
-    }
-    return ComponentScore('finance', 'Финансы', _avg(f), f);
-  }
-
   static ComponentScore fitness(LifeScoreInput i) {
     final f = <ScoreFactor>[];
     if (i.workoutsLast7 != null) {
@@ -160,17 +113,6 @@ class LifeScoreCalc {
           d == 0 ? 'Замер сегодня' : 'Последний замер $d дн. назад'));
     }
     return ComponentScore('fitness', 'Фитнес', _avg(f), f);
-  }
-
-  static ComponentScore habits(LifeScoreInput i) {
-    final f = <ScoreFactor>[];
-    if (i.habitsScheduled7 > 0) {
-      f.add(ScoreFactor(
-          'Выполнение привычек за 7 дней',
-          _clamp(i.habitsDone7 / i.habitsScheduled7 * 100),
-          '${i.habitsDone7} из ${i.habitsScheduled7} отметок'));
-    }
-    return ComponentScore('habits', 'Привычки', _avg(f), f);
   }
 
   static ComponentScore goalsTasks(LifeScoreInput i) {
@@ -192,14 +134,10 @@ class LifeScoreCalc {
   }
 
   /// Life Score = Σ(score × weight) / Σ(weight) по применимым направлениям.
-  /// При весах 20/30/30/20 и всех данных это ровно
-  /// Finance×0.20 + Fitness×0.30 + Habits×0.30 + GoalsTasks×0.20.
   static LifeScoreResult compute(LifeScoreInput input,
       [LifeScoreWeights weights = LifeScoreWeights.defaults]) {
     final comps = [
-      finance(input),
       fitness(input),
-      habits(input),
       goalsTasks(input),
     ];
     final w = weights.toMap();

@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../errors/domain_exception.dart';
-import '../money/money.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
@@ -88,49 +87,6 @@ Future<T?> showFormSheet<T>(BuildContext context,
   );
 }
 
-/// Поле суммы: ввод с запятой, проверка точности до тиына.
-class MoneyField extends StatelessWidget {
-  const MoneyField({
-    super.key,
-    required this.controller,
-    this.label = 'Сумма',
-    this.currency = 'KZT',
-    this.required = true,
-    this.allowZero = false,
-    this.autofocus = false,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final String currency;
-  final bool required;
-  final bool allowZero;
-  final bool autofocus;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      autofocus: autofocus,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,\s-]'))],
-      style: Theme.of(context).textTheme.titleMedium,
-      decoration: InputDecoration(
-          labelText: label, suffixText: Money.symbol(currency)),
-      validator: (v) {
-        if (v == null || v.trim().isEmpty) {
-          return required ? 'Введите сумму' : null;
-        }
-        final m = Money.parse(v);
-        if (m == null) return 'Некорректная сумма (не более 2 знаков после запятой)';
-        if (m < 0) return 'Сумма не может быть отрицательной';
-        if (!allowZero && m == 0 && required) return 'Сумма должна быть больше нуля';
-        return null;
-      },
-    );
-  }
-}
-
 /// Числовое поле с произвольной точностью (кг, см, %, количество).
 class NumberField extends StatelessWidget {
   const NumberField({
@@ -140,6 +96,7 @@ class NumberField extends StatelessWidget {
     this.suffix,
     this.validator,
     this.decimal = true,
+    this.autofocus = false,
   });
 
   final TextEditingController controller;
@@ -147,11 +104,13 @@ class NumberField extends StatelessWidget {
   final String? suffix;
   final String? Function(String?)? validator;
   final bool decimal;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      autofocus: autofocus,
       keyboardType: TextInputType.numberWithOptions(decimal: decimal),
       inputFormatters: [
         FilteringTextInputFormatter.allow(RegExp(decimal ? r'[0-9.,]' : r'[0-9]'))

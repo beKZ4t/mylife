@@ -32,7 +32,7 @@ class MoreScreen extends StatelessWidget {
       (
         'Приложение',
         [
-          (CupertinoIcons.gear_alt_fill, 'Настройки', 'Профиль, тема, уведомления, курсы', '/more/settings', p.textSecondary),
+          (CupertinoIcons.gear_alt_fill, 'Настройки', 'Профиль, тема, уведомления', '/more/settings', p.textSecondary),
           (CupertinoIcons.cloud_download_fill, 'Резервное копирование', 'Экспорт и импорт JSON', '/more/backup', p.info),
         ]
       ),

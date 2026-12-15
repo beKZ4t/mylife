@@ -370,6 +370,20 @@ class BodyMeasurements extends Table {
   IntColumn get legRight => integer().nullable()();
   IntColumn get legLeft => integer().nullable()();
   IntColumn get calves => integer().nullable()();
+
+  // v3: зоны 3D-модели. [forearm] и [calves] остались от v2 (один замер на обе
+  // стороны) и читаются, только если левое/правое значение не задано.
+  IntColumn get neck => integer().nullable()();
+  IntColumn get lowerBelly => integer().nullable()();
+  IntColumn get forearmLeft => integer().nullable()();
+  IntColumn get forearmRight => integer().nullable()();
+  IntColumn get calfLeft => integer().nullable()();
+  IntColumn get calfRight => integer().nullable()();
+  IntColumn get back => integer().nullable()();
+  IntColumn get backWidth => integer().nullable()();
+  IntColumn get triceps => integer().nullable()();
+  IntColumn get glutes => integer().nullable()();
+  IntColumn get hamstring => integer().nullable()();
   TextColumn get comment => text().nullable()();
 }
 

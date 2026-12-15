@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/foundation.dart' show kIsWasm, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -29,7 +28,6 @@ class SettingsScreen extends ConsumerWidget {
     final pal = AppPalette.of(context);
     final prefs = ref.watch(prefsValueProvider);
     final repo = ref.read(settingsRepositoryProvider);
-    final rates = prefs.rates;
 
     Widget group(List<Widget> rows) => AppCard(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: 4), child: Column(children: rows));
@@ -55,22 +53,10 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: repo.setTheme,
             ),
           ),
-          ListRow(
-            title: 'Валюта итогов',
-            subtitle: 'Все сводные суммы приводятся к ${prefs.currency}',
-            trailing: '${prefs.currency} ${Money.symbol(prefs.currency)}',
-          ),
           const ListRow(
             title: 'Единицы измерения',
             subtitle: 'Вес — кг, объёмы — см',
             trailing: 'Метрические',
-          ),
-          ListRow(
-            title: 'Курсы валют',
-            subtitle: rates.isEmpty
-                ? 'Не заданы — счета в USD/EUR/RUB не войдут в итоги'
-                : rates.entries.map((e) => '1 ${e.key} = ${Money.format(e.value ~/ 100)}').join(' · '),
-            onTap: () => _editRates(context, ref, rates),
           ),
         ]),
         const SectionHeader('Life Score'),
@@ -79,7 +65,7 @@ class SettingsScreen extends ConsumerWidget {
             title: 'Веса направлений',
             subtitle: () {
               final w = prefs.lifeScoreWeights;
-              return 'Финансы ${w.finance}% · Фитнес ${w.fitness}% · Привычки ${w.habits}% · Цели ${w.goalsTasks}%';
+              return 'Фитнес ${w.fitness}% · Цели и задачи ${w.goalsTasks}%';
             }(),
             onTap: () => context.go('/life-score'),
           ),
@@ -104,7 +90,7 @@ class SettingsScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6, left: 4),
             child: Text(
-                'Разрешение iOS запрашивается только при включении. Напоминания привычек задаются в самой привычке.',
+                'Разрешение iOS запрашивается только при включении.',
                 style: Theme.of(context).textTheme.bodySmall),
           ),
         ],
@@ -133,7 +119,7 @@ class SettingsScreen extends ConsumerWidget {
         ]),
         const SectionHeader('О приложении'),
         group([
-          const ListRow(title: 'MyLife', subtitle: 'Финансы, фитнес, привычки, цели и задачи', trailing: '1.0.0'),
+          const ListRow(title: 'MyLife', subtitle: 'Фитнес, цели и задачи', trailing: '1.0.0'),
           // Диагностика скорости в веб-версии: какая сборка реально загрузилась.
           if (kIsWeb)
             const ListRow(
@@ -189,46 +175,10 @@ class SettingsScreen extends ConsumerWidget {
             ]));
   }
 
-  Future<void> _editRates(BuildContext context, WidgetRef ref, Map<String, int> rates) async {
-    // Курс хранится ×10 000 в тиынах: 1 USD = 520,35 ₸ -> 52035 тиын × 10 000 / 100.
-    final cs = {
-      for (final cur in Money.supportedCurrencies.where((c) => c != 'KZT'))
-        cur: TextEditingController(text: rates[cur] == null ? '' : Money.toInput(rates[cur]! ~/ 100)),
-    };
-    final form = GlobalKey<FormState>();
-    await showFormSheet(context,
-        title: 'Курсы валют',
-        builder: (ctx) => Form(
-              key: form,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('Курсы вводятся вручную (без интернета) и используются только для сводных итогов.',
-                    style: Theme.of(ctx).textTheme.bodySmall),
-                formGap,
-                for (final e in cs.entries) ...[
-                  MoneyField(controller: e.value, label: '1 ${e.key} =', required: false),
-                  formGap,
-                ],
-                FilledButton(
-                  onPressed: () async {
-                    if (!form.currentState!.validate()) return;
-                    final out = <String, int>{};
-                    for (final e in cs.entries) {
-                      final v = Money.parse(e.value.text);
-                      if (v != null && v > 0) out[e.key] = v * 100;
-                    }
-                    await ref.read(settingsRepositoryProvider).setRates(out);
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  },
-                  child: const Text('Сохранить'),
-                ),
-              ]),
-            ));
-  }
-
   Future<void> _wipe(BuildContext context, WidgetRef ref) async {
     final first = await confirmDelete(context,
         title: 'Удалить все данные?',
-        message: 'Счета, операции, тренировки, привычки, цели, задачи и история будут удалены.');
+        message: 'Тренировки, вес и замеры, цели, задачи и история будут удалены, а также ранее введённые финансы и привычки.');
     if (!first || !context.mounted) return;
     final second = await confirmDelete(context,
         title: 'Точно удалить?',
@@ -267,14 +217,10 @@ class _NotifRow extends ConsumerWidget {
       final m = prefs.notifMinutes(notifKey, 9 * 60);
       sub = '${Dates.weekdaysShort[prefs.measurementWeekday - 1]} в ${_hm(m)}';
       configure = () => _configureMeasure(context, ref, prefs);
-    } else if (notifKey == NotifKeys.loans || notifKey == NotifKeys.installments) {
-      sub = 'За день до платежа, 10:00';
     } else if (notifKey == NotifKeys.goals) {
       sub = 'За 3 дня до дедлайна';
     } else if (notifKey == NotifKeys.tasks) {
       sub = 'Во время, указанное в задаче';
-    } else if (notifKey == NotifKeys.habits) {
-      sub = 'Во время, указанное в привычке';
     }
     return Row(children: [
       Expanded(

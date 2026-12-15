@@ -12,21 +12,38 @@ class MeasureField {
 
   static final all = <MeasureField>[
     MeasureField('weight', 'Вес', 'кг', (m) => m.weight),
+    MeasureField('neck', 'Шея', 'см', (m) => m.neck),
+    MeasureField('shoulders', 'Плечи', 'см', (m) => m.shoulders),
     MeasureField('chest', 'Грудь', 'см', (m) => m.chest),
     MeasureField('waist', 'Талия', 'см', (m) => m.waist),
     MeasureField('belly', 'Живот', 'см', (m) => m.belly),
-    MeasureField('shoulders', 'Плечи', 'см', (m) => m.shoulders),
-    MeasureField('armRight', 'Правая рука', 'см', (m) => m.armRight),
-    MeasureField('armLeft', 'Левая рука', 'см', (m) => m.armLeft),
-    MeasureField('forearm', 'Предплечье', 'см', (m) => m.forearm),
+    MeasureField('lowerBelly', 'Низ живота', 'см', (m) => m.lowerBelly),
     MeasureField('hips', 'Бёдра', 'см', (m) => m.hips),
-    MeasureField('legRight', 'Правая нога', 'см', (m) => m.legRight),
-    MeasureField('legLeft', 'Левая нога', 'см', (m) => m.legLeft),
-    MeasureField('calves', 'Икры', 'см', (m) => m.calves),
+    MeasureField('armLeft', 'Левый бицепс', 'см', (m) => m.armLeft),
+    MeasureField('armRight', 'Правый бицепс', 'см', (m) => m.armRight),
+    MeasureField('forearmLeft', 'Левое предплечье', 'см', (m) => m.forearmLeft ?? m.forearm),
+    MeasureField('forearmRight', 'Правое предплечье', 'см', (m) => m.forearmRight ?? m.forearm),
+    MeasureField('legLeft', 'Левое бедро', 'см', (m) => m.legLeft),
+    MeasureField('legRight', 'Правое бедро', 'см', (m) => m.legRight),
+    MeasureField('calfLeft', 'Левая икра', 'см', (m) => m.calfLeft ?? m.calves),
+    MeasureField('calfRight', 'Правая икра', 'см', (m) => m.calfRight ?? m.calves),
+    MeasureField('back', 'Спина', 'см', (m) => m.back),
+    MeasureField('backWidth', 'Ширина спины', 'см', (m) => m.backWidth),
+    MeasureField('triceps', 'Трицепс', 'см', (m) => m.triceps),
+    MeasureField('glutes', 'Ягодицы', 'см', (m) => m.glutes),
+    MeasureField('hamstring', 'Задняя поверхность бедра', 'см', (m) => m.hamstring),
   ];
 
+  static MeasureField byKey(String key) => all.firstWhere((f) => f.key == key);
+
+  /// Делитель хранимого значения: граммы → кг, миллиметры → см.
+  int get scale => unit == 'кг' ? 1000 : 10;
+
+  String withUnit(int v) => '${format(v)} $unit';
+  String signed(int v) => '${v > 0 ? '+' : ''}${withUnit(v)}';
+
   /// Вес хранится в граммах, объёмы — в мм. Форматирование с одним знаком.
-  String format(int v) => Units.format(v, unit == 'кг' ? 1000 : 10);
+  String format(int v) => Units.format(v, scale);
 }
 
 class Units {
@@ -105,12 +122,18 @@ class MeasurementCalc {
     return (latest, null);
   }
 
+  /// Замеры, где показатель заполнен, в исходном порядке.
+  static List<(BodyMeasurement, int)> entries(List<BodyMeasurement> list, MeasureField f) => [
+        for (final m in list)
+          if (f.read(m) != null) (m, f.read(m)!)
+      ];
+
   /// Ряд для графика: (дата, значение) по возрастанию даты.
   static List<(DateTime, int)> series(
-      List<BodyMeasurement> all, MeasureField f) {
+      List<BodyMeasurement> all, MeasureField f, {DateTime? from}) {
     final list = [
       for (final m in all)
-        if (f.read(m) != null) (m.date, f.read(m)!)
+        if (f.read(m) != null && (from == null || !m.date.isBefore(from))) (m.date, f.read(m)!)
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     return list;
   }

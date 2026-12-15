@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#090B0A",
   "theme_color": "#090B0A",
-  "description": "Личный дашборд: финансы, фитнес, привычки, цели, задачи.",
+  "description": "Личный дашборд: фитнес, вес и замеры, цели, задачи.",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,
   "icons": [

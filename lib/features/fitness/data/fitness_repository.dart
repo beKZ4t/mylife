@@ -181,6 +181,8 @@ class FitnessRepository {
     final values = [
       m.weight, m.chest, m.waist, m.belly, m.shoulders, m.armRight, m.armLeft,
       m.forearm, m.hips, m.legRight, m.legLeft, m.calves,
+      m.neck, m.lowerBelly, m.forearmLeft, m.forearmRight, m.calfLeft, m.calfRight,
+      m.back, m.backWidth, m.triceps, m.glutes, m.hamstring,
     ];
     final any = values.any((v) => v.present && v.value != null);
     if (!any) throw DomainException('Заполните хотя бы один показатель');
@@ -195,6 +197,32 @@ class FitnessRepository {
       return m.id.value;
     }
     return db.into(db.bodyMeasurements).insert(m);
+  }
+
+  /// Сохраняет один показатель. Если за этот день уже есть замер, дополняет
+  /// его, а не создаёт второй: иначе сравнение замеров по датам развалится.
+  Future<int> saveField(String key, int value, DateTime date) async {
+    if (value <= 0) throw DomainException('Значения должны быть больше нуля');
+    final table = db.bodyMeasurements;
+    final name = key.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
+    final column = table.columnsByName[name];
+    if (column == null) throw DomainException('Неизвестный показатель: $key');
+    final row = {column.name: Variable<int>(value)};
+    final day = DateTime(date.year, date.month, date.day);
+    return db.transaction(() async {
+      final same = await (db.select(table)
+            ..where((t) =>
+                t.date.isBiggerOrEqualValue(day) &
+                t.date.isSmallerThanValue(DateTime(day.year, day.month, day.day + 1)))
+            ..orderBy([(t) => OrderingTerm.desc(t.date), (t) => OrderingTerm.desc(t.id)])
+            ..limit(1))
+          .getSingleOrNull();
+      if (same == null) {
+        return db.into(table).insert(RawValuesInsertable({...row, table.date.name: Variable<DateTime>(day)}));
+      }
+      await (db.update(table)..where((t) => t.id.equals(same.id))).write(RawValuesInsertable(row));
+      return same.id;
+    });
   }
 
   Future<void> deleteMeasurement(int id) async {

@@ -94,6 +94,7 @@ class TimeLineChart extends StatelessWidget {
                   final d = base.add(Duration(hours: (v * 24).round()));
                   return SideTitleWidget(
                     meta: meta,
+                    fitInside: SideTitleFitInsideData.fromTitleMeta(meta, distanceFromEdge: 0),
                     child: Text(Dates.short(d),
                         style: TextStyle(color: p.textSecondary, fontSize: 10)),
                   );
@@ -234,90 +235,6 @@ class GroupedBarChart extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class DonutSlice {
-  const DonutSlice(this.label, this.value, this.color);
-  final String label;
-  final double value;
-  final Color color;
-}
-
-class DonutChart extends StatelessWidget {
-  const DonutChart({super.key, required this.slices, this.size = 160, this.center});
-  final List<DonutSlice> slices;
-  final double size;
-  final Widget? center;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    final total = slices.fold<double>(0, (a, s) => a + s.value);
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          PieChart(
-            PieChartData(
-              sectionsSpace: 2,
-              centerSpaceRadius: size * 0.33,
-              startDegreeOffset: -90,
-              sections: total <= 0
-                  ? [
-                      PieChartSectionData(
-                          value: 1, color: p.divider, radius: size * 0.12, showTitle: false)
-                    ]
-                  : [
-                      for (final s in slices)
-                        PieChartSectionData(
-                            value: s.value,
-                            color: s.color,
-                            radius: size * 0.12,
-                            showTitle: false),
-                    ],
-            ),
-          ),
-          ?center,
-        ],
-      ),
-    );
-  }
-}
-
-/// Легенда к диаграммам.
-class ChartLegend extends StatelessWidget {
-  const ChartLegend(this.items, {super.key});
-  final List<(String, Color, String?)> items;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    return Column(
-      children: [
-        for (final i in items)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(color: i.$2, shape: BoxShape.circle)),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: Text(i.$1,
-                        style: TextStyle(color: p.text, fontSize: 13),
-                        overflow: TextOverflow.ellipsis)),
-                if (i.$3 != null)
-                  Text(i.$3!, style: TextStyle(color: p.textSecondary, fontSize: 13)),
-              ],
-            ),
-          ),
-      ],
     );
   }
 }

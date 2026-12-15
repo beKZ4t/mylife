@@ -6,22 +6,12 @@ import '../features/analytics/ui/analytics_screen.dart';
 import '../features/backup/ui/backup_screen.dart';
 import '../features/calendar/ui/calendar_screen.dart';
 import '../features/dashboard/ui/dashboard_screen.dart';
-import '../features/finance/ui/accounts_screen.dart';
-import '../features/finance/ui/debts_screen.dart';
-import '../features/finance/ui/deposits_screen.dart';
-import '../features/finance/ui/finance_screen.dart';
-import '../features/finance/ui/installments_screen.dart';
-import '../features/finance/ui/investments_screen.dart';
-import '../features/finance/ui/loans_screen.dart';
-import '../features/finance/ui/net_worth_screen.dart';
-import '../features/finance/ui/transactions_screen.dart';
 import '../features/fitness/ui/exercise_screen.dart';
 import '../features/fitness/ui/fitness_screen.dart';
 import '../features/fitness/ui/measurements_screen.dart';
 import '../features/fitness/ui/pullups_screen.dart';
 import '../features/fitness/ui/workout_screen.dart';
 import '../features/goals/ui/goals_screen.dart';
-import '../features/habits/ui/habits_screen.dart';
 import '../features/life_score/ui/life_score_screen.dart';
 import '../features/more/ui/more_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
@@ -49,42 +39,6 @@ final appRouter = GoRouter(
         ]),
         StatefulShellBranch(routes: [
           GoRoute(
-            path: '/finance',
-            builder: (_, _) => const FinanceScreen(),
-            routes: [
-              GoRoute(path: 'accounts', builder: (_, _) => const AccountsScreen()),
-              GoRoute(
-                  path: 'accounts/:id',
-                  builder: (_, s) => AccountDetailScreen(accountId: _id(s))),
-              GoRoute(
-                  path: 'transactions',
-                  builder: (_, s) => TransactionsScreen(
-                      initialType: s.uri.queryParameters['type'])),
-              GoRoute(path: 'stats', builder: (_, _) => const FinanceStatsScreen()),
-              GoRoute(path: 'deposits', builder: (_, _) => const DepositsScreen()),
-              GoRoute(
-                  path: 'deposits/:id',
-                  builder: (_, s) => DepositDetailScreen(depositId: _id(s))),
-              GoRoute(path: 'investments', builder: (_, _) => const InvestmentsScreen()),
-              GoRoute(
-                  path: 'investments/:id',
-                  builder: (_, s) => PositionDetailScreen(positionId: _id(s))),
-              GoRoute(path: 'loans', builder: (_, _) => const LoansScreen()),
-              GoRoute(
-                  path: 'loans/:id', builder: (_, s) => LoanDetailScreen(loanId: _id(s))),
-              GoRoute(path: 'installments', builder: (_, _) => const InstallmentsScreen()),
-              GoRoute(
-                  path: 'installments/:id',
-                  builder: (_, s) => InstallmentDetailScreen(installmentId: _id(s))),
-              GoRoute(path: 'debts', builder: (_, _) => const DebtsScreen()),
-              GoRoute(
-                  path: 'debts/:id', builder: (_, s) => DebtDetailScreen(debtId: _id(s))),
-              GoRoute(path: 'net-worth', builder: (_, _) => const NetWorthScreen()),
-            ],
-          ),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(
             path: '/fitness',
             builder: (_, _) => const FitnessScreen(),
             routes: [
@@ -96,16 +50,6 @@ final appRouter = GoRouter(
                   path: 'exercise/:id',
                   builder: (_, s) => ExerciseScreen(exerciseId: _id(s))),
               GoRoute(path: 'pullups', builder: (_, _) => const PullupsScreen()),
-            ],
-          ),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: '/habits',
-            builder: (_, _) => const HabitsScreen(),
-            routes: [
-              GoRoute(
-                  path: ':id', builder: (_, s) => HabitDetailScreen(habitId: _id(s))),
             ],
           ),
         ]),
@@ -148,17 +92,9 @@ class AppShell extends StatelessWidget {
               selectedIcon: Icon(CupertinoIcons.house_fill),
               label: 'Главная'),
           NavigationDestination(
-              icon: Icon(CupertinoIcons.creditcard),
-              selectedIcon: Icon(CupertinoIcons.creditcard_fill),
-              label: 'Финансы'),
-          NavigationDestination(
               icon: Icon(Icons.fitness_center_outlined),
               selectedIcon: Icon(Icons.fitness_center),
               label: 'Фитнес'),
-          NavigationDestination(
-              icon: Icon(CupertinoIcons.checkmark_seal),
-              selectedIcon: Icon(CupertinoIcons.checkmark_seal_fill),
-              label: 'Привычки'),
           NavigationDestination(
               icon: Icon(CupertinoIcons.square_grid_2x2),
               selectedIcon: Icon(CupertinoIcons.square_grid_2x2_fill),

@@ -13,6 +13,7 @@ import '../data/fitness_repository.dart';
 import '../domain/fitness_calc.dart';
 import '../providers/fitness_providers.dart';
 import 'fitness_forms.dart';
+import 'weight_card.dart';
 
 class FitnessScreen extends ConsumerWidget {
   const FitnessScreen({super.key});
@@ -49,7 +50,6 @@ class _Body extends ConsumerWidget {
     final ws = Dates.weekStart(now);
     final week = WorkoutCalc.countInRange(s.sessions, ws, ws.add(const Duration(days: 7)));
     final month = WorkoutCalc.countInRange(s.sessions, Dates.monthStart(now), Dates.nextMonthStart(now));
-    final (weight, delta) = MeasurementCalc.latestWithChange(s.measurements, MeasureField.all.first);
 
     // Последние рекорды.
     final records = [...s.records]..sort((a, b) => b.achievedAt.compareTo(a.achievedAt));
@@ -113,21 +113,16 @@ class _Body extends ConsumerWidget {
         child: Row(children: [
           Expanded(
             child: MetricTile(
-              label: 'Вес',
-              value: weight == null ? '—' : Units.kg(weight),
-              caption: delta == null ? 'Измерения тела →' : '${delta > 0 ? '+' : ''}${Units.format(delta, 1000)} кг к прошлому',
-            ),
-          ),
-          Expanded(
-            child: MetricTile(
-              label: 'Последний замер',
+              label: 'Измерения тела и 3D-модель',
               value: s.measurements.isEmpty ? 'Нет' : Dates.relative(s.measurements.first.date),
-              caption: '${s.measurements.length} записей',
+              caption: 'Записей: ${s.measurements.length}',
             ),
           ),
           Icon(CupertinoIcons.chevron_right, size: 16, color: p.textSecondary),
         ]),
       ),
+      const SectionHeader('Вес'),
+      const WeightCard(),
       if (s.pullupExercise != null) ...[
         const SizedBox(height: AppSpacing.md),
         AppCard(

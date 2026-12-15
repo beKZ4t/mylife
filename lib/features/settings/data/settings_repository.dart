@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/money/money.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/db_provider.dart';
 import '../../life_score/domain/life_score_calc.dart';
@@ -22,9 +21,6 @@ class AppPrefs {
         _ => ThemeMode.dark,
       };
 
-  /// Валюта отображения итогов (по умолчанию KZT).
-  String get currency => raw['currency'] ?? 'KZT';
-
   /// metric — кг/см (единственная поддерживаемая сейчас система).
   String get units => raw['units'] ?? 'metric';
 
@@ -39,20 +35,6 @@ class AppPrefs {
       return LifeScoreWeights.defaults;
     }
   }
-
-  /// Курсы валют к тенге (× 10 000), вводятся вручную.
-  Map<String, int> get rates {
-    final s = raw['fx_rates'];
-    if (s == null) return const {};
-    try {
-      final m = jsonDecode(s) as Map<String, dynamic>;
-      return m.map((k, v) => MapEntry(k, (v as num).toInt()));
-    } catch (_) {
-      return const {};
-    }
-  }
-
-  CurrencyConverter get converter => CurrencyConverter(rates);
 
   bool notif(String key) => raw['notif_$key'] == '1';
   int notifMinutes(String key, int def) =>
@@ -96,9 +78,6 @@ class SettingsRepository {
 
   Future<void> setWeights(LifeScoreWeights w) =>
       set('life_score_weights', jsonEncode(w.toMap()));
-
-  Future<void> setRates(Map<String, int> rates) =>
-      set('fx_rates', jsonEncode(rates));
 
   Future<void> setTheme(ThemeMode m) => set(
       'theme',

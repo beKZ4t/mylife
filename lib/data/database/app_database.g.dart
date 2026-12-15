@@ -10144,6 +10144,121 @@ class $BodyMeasurementsTable extends BodyMeasurements
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _neckMeta = const VerificationMeta('neck');
+  @override
+  late final GeneratedColumn<int> neck = GeneratedColumn<int>(
+    'neck',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lowerBellyMeta = const VerificationMeta(
+    'lowerBelly',
+  );
+  @override
+  late final GeneratedColumn<int> lowerBelly = GeneratedColumn<int>(
+    'lower_belly',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _forearmLeftMeta = const VerificationMeta(
+    'forearmLeft',
+  );
+  @override
+  late final GeneratedColumn<int> forearmLeft = GeneratedColumn<int>(
+    'forearm_left',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _forearmRightMeta = const VerificationMeta(
+    'forearmRight',
+  );
+  @override
+  late final GeneratedColumn<int> forearmRight = GeneratedColumn<int>(
+    'forearm_right',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _calfLeftMeta = const VerificationMeta(
+    'calfLeft',
+  );
+  @override
+  late final GeneratedColumn<int> calfLeft = GeneratedColumn<int>(
+    'calf_left',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _calfRightMeta = const VerificationMeta(
+    'calfRight',
+  );
+  @override
+  late final GeneratedColumn<int> calfRight = GeneratedColumn<int>(
+    'calf_right',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _backMeta = const VerificationMeta('back');
+  @override
+  late final GeneratedColumn<int> back = GeneratedColumn<int>(
+    'back',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _backWidthMeta = const VerificationMeta(
+    'backWidth',
+  );
+  @override
+  late final GeneratedColumn<int> backWidth = GeneratedColumn<int>(
+    'back_width',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tricepsMeta = const VerificationMeta(
+    'triceps',
+  );
+  @override
+  late final GeneratedColumn<int> triceps = GeneratedColumn<int>(
+    'triceps',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _glutesMeta = const VerificationMeta('glutes');
+  @override
+  late final GeneratedColumn<int> glutes = GeneratedColumn<int>(
+    'glutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hamstringMeta = const VerificationMeta(
+    'hamstring',
+  );
+  @override
+  late final GeneratedColumn<int> hamstring = GeneratedColumn<int>(
+    'hamstring',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _commentMeta = const VerificationMeta(
     'comment',
   );
@@ -10171,6 +10286,17 @@ class $BodyMeasurementsTable extends BodyMeasurements
     legRight,
     legLeft,
     calves,
+    neck,
+    lowerBelly,
+    forearmLeft,
+    forearmRight,
+    calfLeft,
+    calfRight,
+    back,
+    backWidth,
+    triceps,
+    glutes,
+    hamstring,
     comment,
   ];
   @override
@@ -10268,6 +10394,78 @@ class $BodyMeasurementsTable extends BodyMeasurements
         calves.isAcceptableOrUnknown(data['calves']!, _calvesMeta),
       );
     }
+    if (data.containsKey('neck')) {
+      context.handle(
+        _neckMeta,
+        neck.isAcceptableOrUnknown(data['neck']!, _neckMeta),
+      );
+    }
+    if (data.containsKey('lower_belly')) {
+      context.handle(
+        _lowerBellyMeta,
+        lowerBelly.isAcceptableOrUnknown(data['lower_belly']!, _lowerBellyMeta),
+      );
+    }
+    if (data.containsKey('forearm_left')) {
+      context.handle(
+        _forearmLeftMeta,
+        forearmLeft.isAcceptableOrUnknown(
+          data['forearm_left']!,
+          _forearmLeftMeta,
+        ),
+      );
+    }
+    if (data.containsKey('forearm_right')) {
+      context.handle(
+        _forearmRightMeta,
+        forearmRight.isAcceptableOrUnknown(
+          data['forearm_right']!,
+          _forearmRightMeta,
+        ),
+      );
+    }
+    if (data.containsKey('calf_left')) {
+      context.handle(
+        _calfLeftMeta,
+        calfLeft.isAcceptableOrUnknown(data['calf_left']!, _calfLeftMeta),
+      );
+    }
+    if (data.containsKey('calf_right')) {
+      context.handle(
+        _calfRightMeta,
+        calfRight.isAcceptableOrUnknown(data['calf_right']!, _calfRightMeta),
+      );
+    }
+    if (data.containsKey('back')) {
+      context.handle(
+        _backMeta,
+        back.isAcceptableOrUnknown(data['back']!, _backMeta),
+      );
+    }
+    if (data.containsKey('back_width')) {
+      context.handle(
+        _backWidthMeta,
+        backWidth.isAcceptableOrUnknown(data['back_width']!, _backWidthMeta),
+      );
+    }
+    if (data.containsKey('triceps')) {
+      context.handle(
+        _tricepsMeta,
+        triceps.isAcceptableOrUnknown(data['triceps']!, _tricepsMeta),
+      );
+    }
+    if (data.containsKey('glutes')) {
+      context.handle(
+        _glutesMeta,
+        glutes.isAcceptableOrUnknown(data['glutes']!, _glutesMeta),
+      );
+    }
+    if (data.containsKey('hamstring')) {
+      context.handle(
+        _hamstringMeta,
+        hamstring.isAcceptableOrUnknown(data['hamstring']!, _hamstringMeta),
+      );
+    }
     if (data.containsKey('comment')) {
       context.handle(
         _commentMeta,
@@ -10339,6 +10537,50 @@ class $BodyMeasurementsTable extends BodyMeasurements
         DriftSqlType.int,
         data['${effectivePrefix}calves'],
       ),
+      neck: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}neck'],
+      ),
+      lowerBelly: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lower_belly'],
+      ),
+      forearmLeft: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}forearm_left'],
+      ),
+      forearmRight: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}forearm_right'],
+      ),
+      calfLeft: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}calf_left'],
+      ),
+      calfRight: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}calf_right'],
+      ),
+      back: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}back'],
+      ),
+      backWidth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}back_width'],
+      ),
+      triceps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}triceps'],
+      ),
+      glutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}glutes'],
+      ),
+      hamstring: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hamstring'],
+      ),
       comment: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}comment'],
@@ -10371,6 +10613,17 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
   final int? legRight;
   final int? legLeft;
   final int? calves;
+  final int? neck;
+  final int? lowerBelly;
+  final int? forearmLeft;
+  final int? forearmRight;
+  final int? calfLeft;
+  final int? calfRight;
+  final int? back;
+  final int? backWidth;
+  final int? triceps;
+  final int? glutes;
+  final int? hamstring;
   final String? comment;
   const BodyMeasurement({
     required this.id,
@@ -10387,6 +10640,17 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
     this.legRight,
     this.legLeft,
     this.calves,
+    this.neck,
+    this.lowerBelly,
+    this.forearmLeft,
+    this.forearmRight,
+    this.calfLeft,
+    this.calfRight,
+    this.back,
+    this.backWidth,
+    this.triceps,
+    this.glutes,
+    this.hamstring,
     this.comment,
   });
   @override
@@ -10429,6 +10693,39 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
     }
     if (!nullToAbsent || calves != null) {
       map['calves'] = Variable<int>(calves);
+    }
+    if (!nullToAbsent || neck != null) {
+      map['neck'] = Variable<int>(neck);
+    }
+    if (!nullToAbsent || lowerBelly != null) {
+      map['lower_belly'] = Variable<int>(lowerBelly);
+    }
+    if (!nullToAbsent || forearmLeft != null) {
+      map['forearm_left'] = Variable<int>(forearmLeft);
+    }
+    if (!nullToAbsent || forearmRight != null) {
+      map['forearm_right'] = Variable<int>(forearmRight);
+    }
+    if (!nullToAbsent || calfLeft != null) {
+      map['calf_left'] = Variable<int>(calfLeft);
+    }
+    if (!nullToAbsent || calfRight != null) {
+      map['calf_right'] = Variable<int>(calfRight);
+    }
+    if (!nullToAbsent || back != null) {
+      map['back'] = Variable<int>(back);
+    }
+    if (!nullToAbsent || backWidth != null) {
+      map['back_width'] = Variable<int>(backWidth);
+    }
+    if (!nullToAbsent || triceps != null) {
+      map['triceps'] = Variable<int>(triceps);
+    }
+    if (!nullToAbsent || glutes != null) {
+      map['glutes'] = Variable<int>(glutes);
+    }
+    if (!nullToAbsent || hamstring != null) {
+      map['hamstring'] = Variable<int>(hamstring);
     }
     if (!nullToAbsent || comment != null) {
       map['comment'] = Variable<String>(comment);
@@ -10474,6 +10771,35 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
       calves: calves == null && nullToAbsent
           ? const Value.absent()
           : Value(calves),
+      neck: neck == null && nullToAbsent ? const Value.absent() : Value(neck),
+      lowerBelly: lowerBelly == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lowerBelly),
+      forearmLeft: forearmLeft == null && nullToAbsent
+          ? const Value.absent()
+          : Value(forearmLeft),
+      forearmRight: forearmRight == null && nullToAbsent
+          ? const Value.absent()
+          : Value(forearmRight),
+      calfLeft: calfLeft == null && nullToAbsent
+          ? const Value.absent()
+          : Value(calfLeft),
+      calfRight: calfRight == null && nullToAbsent
+          ? const Value.absent()
+          : Value(calfRight),
+      back: back == null && nullToAbsent ? const Value.absent() : Value(back),
+      backWidth: backWidth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(backWidth),
+      triceps: triceps == null && nullToAbsent
+          ? const Value.absent()
+          : Value(triceps),
+      glutes: glutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(glutes),
+      hamstring: hamstring == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hamstring),
       comment: comment == null && nullToAbsent
           ? const Value.absent()
           : Value(comment),
@@ -10500,6 +10826,17 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
       legRight: serializer.fromJson<int?>(json['legRight']),
       legLeft: serializer.fromJson<int?>(json['legLeft']),
       calves: serializer.fromJson<int?>(json['calves']),
+      neck: serializer.fromJson<int?>(json['neck']),
+      lowerBelly: serializer.fromJson<int?>(json['lowerBelly']),
+      forearmLeft: serializer.fromJson<int?>(json['forearmLeft']),
+      forearmRight: serializer.fromJson<int?>(json['forearmRight']),
+      calfLeft: serializer.fromJson<int?>(json['calfLeft']),
+      calfRight: serializer.fromJson<int?>(json['calfRight']),
+      back: serializer.fromJson<int?>(json['back']),
+      backWidth: serializer.fromJson<int?>(json['backWidth']),
+      triceps: serializer.fromJson<int?>(json['triceps']),
+      glutes: serializer.fromJson<int?>(json['glutes']),
+      hamstring: serializer.fromJson<int?>(json['hamstring']),
       comment: serializer.fromJson<String?>(json['comment']),
     );
   }
@@ -10521,6 +10858,17 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
       'legRight': serializer.toJson<int?>(legRight),
       'legLeft': serializer.toJson<int?>(legLeft),
       'calves': serializer.toJson<int?>(calves),
+      'neck': serializer.toJson<int?>(neck),
+      'lowerBelly': serializer.toJson<int?>(lowerBelly),
+      'forearmLeft': serializer.toJson<int?>(forearmLeft),
+      'forearmRight': serializer.toJson<int?>(forearmRight),
+      'calfLeft': serializer.toJson<int?>(calfLeft),
+      'calfRight': serializer.toJson<int?>(calfRight),
+      'back': serializer.toJson<int?>(back),
+      'backWidth': serializer.toJson<int?>(backWidth),
+      'triceps': serializer.toJson<int?>(triceps),
+      'glutes': serializer.toJson<int?>(glutes),
+      'hamstring': serializer.toJson<int?>(hamstring),
       'comment': serializer.toJson<String?>(comment),
     };
   }
@@ -10540,6 +10888,17 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
     Value<int?> legRight = const Value.absent(),
     Value<int?> legLeft = const Value.absent(),
     Value<int?> calves = const Value.absent(),
+    Value<int?> neck = const Value.absent(),
+    Value<int?> lowerBelly = const Value.absent(),
+    Value<int?> forearmLeft = const Value.absent(),
+    Value<int?> forearmRight = const Value.absent(),
+    Value<int?> calfLeft = const Value.absent(),
+    Value<int?> calfRight = const Value.absent(),
+    Value<int?> back = const Value.absent(),
+    Value<int?> backWidth = const Value.absent(),
+    Value<int?> triceps = const Value.absent(),
+    Value<int?> glutes = const Value.absent(),
+    Value<int?> hamstring = const Value.absent(),
     Value<String?> comment = const Value.absent(),
   }) => BodyMeasurement(
     id: id ?? this.id,
@@ -10556,6 +10915,17 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
     legRight: legRight.present ? legRight.value : this.legRight,
     legLeft: legLeft.present ? legLeft.value : this.legLeft,
     calves: calves.present ? calves.value : this.calves,
+    neck: neck.present ? neck.value : this.neck,
+    lowerBelly: lowerBelly.present ? lowerBelly.value : this.lowerBelly,
+    forearmLeft: forearmLeft.present ? forearmLeft.value : this.forearmLeft,
+    forearmRight: forearmRight.present ? forearmRight.value : this.forearmRight,
+    calfLeft: calfLeft.present ? calfLeft.value : this.calfLeft,
+    calfRight: calfRight.present ? calfRight.value : this.calfRight,
+    back: back.present ? back.value : this.back,
+    backWidth: backWidth.present ? backWidth.value : this.backWidth,
+    triceps: triceps.present ? triceps.value : this.triceps,
+    glutes: glutes.present ? glutes.value : this.glutes,
+    hamstring: hamstring.present ? hamstring.value : this.hamstring,
     comment: comment.present ? comment.value : this.comment,
   );
   BodyMeasurement copyWithCompanion(BodyMeasurementsCompanion data) {
@@ -10574,6 +10944,23 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
       legRight: data.legRight.present ? data.legRight.value : this.legRight,
       legLeft: data.legLeft.present ? data.legLeft.value : this.legLeft,
       calves: data.calves.present ? data.calves.value : this.calves,
+      neck: data.neck.present ? data.neck.value : this.neck,
+      lowerBelly: data.lowerBelly.present
+          ? data.lowerBelly.value
+          : this.lowerBelly,
+      forearmLeft: data.forearmLeft.present
+          ? data.forearmLeft.value
+          : this.forearmLeft,
+      forearmRight: data.forearmRight.present
+          ? data.forearmRight.value
+          : this.forearmRight,
+      calfLeft: data.calfLeft.present ? data.calfLeft.value : this.calfLeft,
+      calfRight: data.calfRight.present ? data.calfRight.value : this.calfRight,
+      back: data.back.present ? data.back.value : this.back,
+      backWidth: data.backWidth.present ? data.backWidth.value : this.backWidth,
+      triceps: data.triceps.present ? data.triceps.value : this.triceps,
+      glutes: data.glutes.present ? data.glutes.value : this.glutes,
+      hamstring: data.hamstring.present ? data.hamstring.value : this.hamstring,
       comment: data.comment.present ? data.comment.value : this.comment,
     );
   }
@@ -10595,13 +10982,24 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
           ..write('legRight: $legRight, ')
           ..write('legLeft: $legLeft, ')
           ..write('calves: $calves, ')
+          ..write('neck: $neck, ')
+          ..write('lowerBelly: $lowerBelly, ')
+          ..write('forearmLeft: $forearmLeft, ')
+          ..write('forearmRight: $forearmRight, ')
+          ..write('calfLeft: $calfLeft, ')
+          ..write('calfRight: $calfRight, ')
+          ..write('back: $back, ')
+          ..write('backWidth: $backWidth, ')
+          ..write('triceps: $triceps, ')
+          ..write('glutes: $glutes, ')
+          ..write('hamstring: $hamstring, ')
           ..write('comment: $comment')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     date,
     weight,
@@ -10616,8 +11014,19 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
     legRight,
     legLeft,
     calves,
+    neck,
+    lowerBelly,
+    forearmLeft,
+    forearmRight,
+    calfLeft,
+    calfRight,
+    back,
+    backWidth,
+    triceps,
+    glutes,
+    hamstring,
     comment,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -10636,6 +11045,17 @@ class BodyMeasurement extends DataClass implements Insertable<BodyMeasurement> {
           other.legRight == this.legRight &&
           other.legLeft == this.legLeft &&
           other.calves == this.calves &&
+          other.neck == this.neck &&
+          other.lowerBelly == this.lowerBelly &&
+          other.forearmLeft == this.forearmLeft &&
+          other.forearmRight == this.forearmRight &&
+          other.calfLeft == this.calfLeft &&
+          other.calfRight == this.calfRight &&
+          other.back == this.back &&
+          other.backWidth == this.backWidth &&
+          other.triceps == this.triceps &&
+          other.glutes == this.glutes &&
+          other.hamstring == this.hamstring &&
           other.comment == this.comment);
 }
 
@@ -10654,6 +11074,17 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurement> {
   final Value<int?> legRight;
   final Value<int?> legLeft;
   final Value<int?> calves;
+  final Value<int?> neck;
+  final Value<int?> lowerBelly;
+  final Value<int?> forearmLeft;
+  final Value<int?> forearmRight;
+  final Value<int?> calfLeft;
+  final Value<int?> calfRight;
+  final Value<int?> back;
+  final Value<int?> backWidth;
+  final Value<int?> triceps;
+  final Value<int?> glutes;
+  final Value<int?> hamstring;
   final Value<String?> comment;
   const BodyMeasurementsCompanion({
     this.id = const Value.absent(),
@@ -10670,6 +11101,17 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurement> {
     this.legRight = const Value.absent(),
     this.legLeft = const Value.absent(),
     this.calves = const Value.absent(),
+    this.neck = const Value.absent(),
+    this.lowerBelly = const Value.absent(),
+    this.forearmLeft = const Value.absent(),
+    this.forearmRight = const Value.absent(),
+    this.calfLeft = const Value.absent(),
+    this.calfRight = const Value.absent(),
+    this.back = const Value.absent(),
+    this.backWidth = const Value.absent(),
+    this.triceps = const Value.absent(),
+    this.glutes = const Value.absent(),
+    this.hamstring = const Value.absent(),
     this.comment = const Value.absent(),
   });
   BodyMeasurementsCompanion.insert({
@@ -10687,6 +11129,17 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurement> {
     this.legRight = const Value.absent(),
     this.legLeft = const Value.absent(),
     this.calves = const Value.absent(),
+    this.neck = const Value.absent(),
+    this.lowerBelly = const Value.absent(),
+    this.forearmLeft = const Value.absent(),
+    this.forearmRight = const Value.absent(),
+    this.calfLeft = const Value.absent(),
+    this.calfRight = const Value.absent(),
+    this.back = const Value.absent(),
+    this.backWidth = const Value.absent(),
+    this.triceps = const Value.absent(),
+    this.glutes = const Value.absent(),
+    this.hamstring = const Value.absent(),
     this.comment = const Value.absent(),
   }) : date = Value(date);
   static Insertable<BodyMeasurement> custom({
@@ -10704,6 +11157,17 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurement> {
     Expression<int>? legRight,
     Expression<int>? legLeft,
     Expression<int>? calves,
+    Expression<int>? neck,
+    Expression<int>? lowerBelly,
+    Expression<int>? forearmLeft,
+    Expression<int>? forearmRight,
+    Expression<int>? calfLeft,
+    Expression<int>? calfRight,
+    Expression<int>? back,
+    Expression<int>? backWidth,
+    Expression<int>? triceps,
+    Expression<int>? glutes,
+    Expression<int>? hamstring,
     Expression<String>? comment,
   }) {
     return RawValuesInsertable({
@@ -10721,6 +11185,17 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurement> {
       if (legRight != null) 'leg_right': legRight,
       if (legLeft != null) 'leg_left': legLeft,
       if (calves != null) 'calves': calves,
+      if (neck != null) 'neck': neck,
+      if (lowerBelly != null) 'lower_belly': lowerBelly,
+      if (forearmLeft != null) 'forearm_left': forearmLeft,
+      if (forearmRight != null) 'forearm_right': forearmRight,
+      if (calfLeft != null) 'calf_left': calfLeft,
+      if (calfRight != null) 'calf_right': calfRight,
+      if (back != null) 'back': back,
+      if (backWidth != null) 'back_width': backWidth,
+      if (triceps != null) 'triceps': triceps,
+      if (glutes != null) 'glutes': glutes,
+      if (hamstring != null) 'hamstring': hamstring,
       if (comment != null) 'comment': comment,
     });
   }
@@ -10740,6 +11215,17 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurement> {
     Value<int?>? legRight,
     Value<int?>? legLeft,
     Value<int?>? calves,
+    Value<int?>? neck,
+    Value<int?>? lowerBelly,
+    Value<int?>? forearmLeft,
+    Value<int?>? forearmRight,
+    Value<int?>? calfLeft,
+    Value<int?>? calfRight,
+    Value<int?>? back,
+    Value<int?>? backWidth,
+    Value<int?>? triceps,
+    Value<int?>? glutes,
+    Value<int?>? hamstring,
     Value<String?>? comment,
   }) {
     return BodyMeasurementsCompanion(
@@ -10757,6 +11243,17 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurement> {
       legRight: legRight ?? this.legRight,
       legLeft: legLeft ?? this.legLeft,
       calves: calves ?? this.calves,
+      neck: neck ?? this.neck,
+      lowerBelly: lowerBelly ?? this.lowerBelly,
+      forearmLeft: forearmLeft ?? this.forearmLeft,
+      forearmRight: forearmRight ?? this.forearmRight,
+      calfLeft: calfLeft ?? this.calfLeft,
+      calfRight: calfRight ?? this.calfRight,
+      back: back ?? this.back,
+      backWidth: backWidth ?? this.backWidth,
+      triceps: triceps ?? this.triceps,
+      glutes: glutes ?? this.glutes,
+      hamstring: hamstring ?? this.hamstring,
       comment: comment ?? this.comment,
     );
   }
@@ -10806,6 +11303,39 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurement> {
     if (calves.present) {
       map['calves'] = Variable<int>(calves.value);
     }
+    if (neck.present) {
+      map['neck'] = Variable<int>(neck.value);
+    }
+    if (lowerBelly.present) {
+      map['lower_belly'] = Variable<int>(lowerBelly.value);
+    }
+    if (forearmLeft.present) {
+      map['forearm_left'] = Variable<int>(forearmLeft.value);
+    }
+    if (forearmRight.present) {
+      map['forearm_right'] = Variable<int>(forearmRight.value);
+    }
+    if (calfLeft.present) {
+      map['calf_left'] = Variable<int>(calfLeft.value);
+    }
+    if (calfRight.present) {
+      map['calf_right'] = Variable<int>(calfRight.value);
+    }
+    if (back.present) {
+      map['back'] = Variable<int>(back.value);
+    }
+    if (backWidth.present) {
+      map['back_width'] = Variable<int>(backWidth.value);
+    }
+    if (triceps.present) {
+      map['triceps'] = Variable<int>(triceps.value);
+    }
+    if (glutes.present) {
+      map['glutes'] = Variable<int>(glutes.value);
+    }
+    if (hamstring.present) {
+      map['hamstring'] = Variable<int>(hamstring.value);
+    }
     if (comment.present) {
       map['comment'] = Variable<String>(comment.value);
     }
@@ -10829,6 +11359,17 @@ class BodyMeasurementsCompanion extends UpdateCompanion<BodyMeasurement> {
           ..write('legRight: $legRight, ')
           ..write('legLeft: $legLeft, ')
           ..write('calves: $calves, ')
+          ..write('neck: $neck, ')
+          ..write('lowerBelly: $lowerBelly, ')
+          ..write('forearmLeft: $forearmLeft, ')
+          ..write('forearmRight: $forearmRight, ')
+          ..write('calfLeft: $calfLeft, ')
+          ..write('calfRight: $calfRight, ')
+          ..write('back: $back, ')
+          ..write('backWidth: $backWidth, ')
+          ..write('triceps: $triceps, ')
+          ..write('glutes: $glutes, ')
+          ..write('hamstring: $hamstring, ')
           ..write('comment: $comment')
           ..write(')'))
         .toString();

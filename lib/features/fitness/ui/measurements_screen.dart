@@ -15,6 +15,9 @@ import '../../../data/database/app_database.dart';
 import '../data/fitness_repository.dart';
 import '../domain/fitness_calc.dart';
 import '../providers/fitness_providers.dart';
+import 'body/body_view.dart';
+import 'body/body_zones.dart';
+import 'body/zone_card.dart';
 import 'fitness_forms.dart';
 
 class MeasurementsScreen extends ConsumerStatefulWidget {
@@ -25,6 +28,16 @@ class MeasurementsScreen extends ConsumerStatefulWidget {
 
 class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
   String _field = 'weight';
+  String? _zone;
+  final _chip = GlobalKey();
+
+  /// Показывает чип выбранного показателя; страницу при этом не двигает.
+  void _revealChip() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _chip.currentContext;
+        if (c == null || !c.mounted) return;
+        Scrollable.of(c).position.ensureVisible(c.findRenderObject()!,
+            alignment: .5, duration: AppDurations.normal, curve: Curves.easeOut);
+      });
   int? _aId;
   int? _bId;
 
@@ -38,19 +51,34 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
     );
   }
 
-  Widget _body(FitnessSnapshot s) {
+  Widget _body(FitnessSnapshot s) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        BodyView(
+          selected: _zone,
+          // Карточка зоны с кнопками помещается под моделью без прокрутки.
+          height: (MediaQuery.sizeOf(context).height * .47).clamp(300, 520),
+          measured: {
+            for (final f in MeasureField.all)
+              if (s.measurements.any((m) => f.read(m) != null)) f.key
+          },
+          onSelect: (z) => setState(() {
+            _zone = z;
+            if (z == null) return;
+            _field = z;
+            _revealChip();
+          }),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        ZoneCard(zone: _zone, measurements: s.measurements),
+        _details(s),
+      ]);
+
+  Widget _details(FitnessSnapshot s) {
     final pal = AppPalette.of(context);
     final list = s.measurements;
     if (list.isEmpty) {
-      return EmptyState(
-        icon: Icons.straighten_rounded,
-        title: 'Замеров пока нет',
-        message: 'Записывайте вес и объёмы раз в неделю — здесь появятся сравнение и графики.',
-        actionLabel: 'Добавить замер',
-        onAction: () => showMeasurementForm(context),
-      );
+      return const SizedBox.shrink(); // карточка под моделью подсказывает, что делать
     }
-    final field = MeasureField.all.firstWhere((f) => f.key == _field);
+    final field = MeasureField.byKey(_field);
     final series = MeasurementCalc.series(list, field);
     final a = list.firstWhere((m) => m.id == _aId, orElse: () => list.first);
     final b = list.length > 1 ? list.firstWhere((m) => m.id == _bId, orElse: () => list[1]) : null;
@@ -62,27 +90,31 @@ class _MeasurementsScreenState extends ConsumerState<MeasurementsScreen> {
         child: Column(children: [
           SizedBox(
             height: 36,
-            child: ListView(
+            child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              children: [
+              child: Row(children: [
                 for (final f in MeasureField.all)
                   Padding(
+                    key: f.key == _field ? _chip : null,
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
                       label: Text(f.label),
                       selected: f.key == _field,
                       showCheckmark: false,
-                      onSelected: (_) => setState(() => _field = f.key),
+                      onSelected: (_) => setState(() {
+                        _field = f.key;
+                        _zone = BodyZone.indexOf(f.key) < 0 ? null : f.key;
+                      }),
                     ),
                   ),
-              ],
+              ]),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
           TimeLineChart(
             points: [
               for (final pt in series)
-                SeriesPoint(pt.$1, pt.$2 / (field.unit == 'кг' ? 1000 : 10)),
+                SeriesPoint(pt.$1, pt.$2 / field.scale),
             ],
             format: (v) => v.toStringAsFixed(1),
           ),

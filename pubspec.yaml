@@ -1,5 +1,5 @@
 name: mylife
-description: "MyLife — личный дашборд: финансы, фитнес, привычки, цели, задачи."
+description: "MyLife — личный дашборд: фитнес, вес и замеры, цели, задачи."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -41,6 +41,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/body/body.bin
   # Inter 4.1 (OFL, rsms/inter), урезан до латиницы и кириллицы.
   # Используется в веб-версии; iOS-приложение берёт системный SF Pro.
   fonts:

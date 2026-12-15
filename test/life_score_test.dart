@@ -1,10 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mylife/core/utils/dates.dart';
 import 'package:mylife/data/database/app_database.dart';
-import 'package:mylife/features/finance/data/finance_repository.dart';
 import 'package:mylife/features/fitness/data/fitness_repository.dart';
 import 'package:mylife/features/goals/data/goals_repository.dart';
-import 'package:mylife/features/habits/data/habits_repository.dart';
 import 'package:mylife/features/life_score/data/life_score_service.dart';
 import 'package:mylife/features/life_score/domain/life_score_calc.dart';
 
@@ -18,50 +16,34 @@ void main() {
       expect(r.components.every((c) => c.score == null), isTrue);
     });
 
-    test('формула 20/30/30/20 при всех данных', () {
-      const input = LifeScoreInput(
-        savingsRate: 0.10, // 50
+    test('формула 60/40 при всех данных', () {
+      final r = LifeScoreCalc.compute(const LifeScoreInput(
         workoutsLast7: 3, workoutTarget: 3, // 100
-        habitsScheduled7: 10, habitsDone7: 7, // 70
         tasksDueLast7: 4, tasksDoneOnTimeLast7: 2, // 50
-      );
-      final r = LifeScoreCalc.compute(input);
-      expect(r.component('finance').score, 50);
-      expect(r.component('fitness').score, 100);
-      expect(r.component('habits').score, 70);
-      expect(r.component('goalsTasks').score, 50);
-      expect(r.total, (50 * 0.20 + 100 * 0.30 + 70 * 0.30 + 50 * 0.20).round());
+      ));
+      expect(r.components.map((c) => c.key), ['fitness', 'goalsTasks']);
+      expect(r.total, 80);
     });
 
     test('перенормировка весов: неприменимое направление не тянет вниз', () {
-      const input = LifeScoreInput(habitsScheduled7: 10, habitsDone7: 8, workoutsLast7: 3);
-      final r = LifeScoreCalc.compute(input);
-      // Только фитнес (100, вес 30) и привычки (80, вес 30) → 90.
-      expect(r.total, 90);
-      expect(r.effectiveWeights['fitness'], closeTo(0.5, 1e-9));
-      expect(r.effectiveWeights.containsKey('finance'), isFalse);
+      final r = LifeScoreCalc.compute(const LifeScoreInput(workoutsLast7: 3));
+      expect(r.total, 100);
+      expect(r.effectiveWeights, {'fitness': 1.0});
     });
 
-    test('настраиваемые веса', () {
-      const input = LifeScoreInput(savingsRate: 0.2, habitsScheduled7: 10, habitsDone7: 0);
-      final r = LifeScoreCalc.compute(input, const LifeScoreWeights(finance: 1, fitness: 0, habits: 3, goalsTasks: 0));
-      expect(r.total, 25); // 100×0.25 + 0×0.75
+    test('сохранённые веса с удалёнными направлениями', () {
+      final old = LifeScoreWeights.fromMap({'finance': 20, 'fitness': 30, 'habits': 30, 'goalsTasks': 20});
+      const input = LifeScoreInput(workoutsLast7: 3, tasksDueLast7: 4, tasksDoneOnTimeLast7: 2);
+      expect(LifeScoreCalc.compute(input, old).total, 80); // 30:20 = 60:40
+      // Весь вес был на удалённых направлениях — берутся значения по умолчанию.
+      final gone = LifeScoreWeights.fromMap({'finance': 50, 'fitness': 0, 'habits': 50, 'goalsTasks': 0});
+      expect(gone.fitness, LifeScoreWeights.defaults.fitness);
     });
 
-    test('оценка не зависит от абсолютных сумм — только от поведения', () {
-      final poor = LifeScoreCalc.compute(const LifeScoreInput(savingsRate: 0.2));
-      final rich = LifeScoreCalc.compute(const LifeScoreInput(savingsRate: 0.2));
-      expect(poor.total, rich.total);
-      expect(LifeScoreCalc.compute(const LifeScoreInput(savingsRate: -0.5)).total, 0);
-    });
-
-    test('просрочки платежей и давность замера', () {
-      final r = LifeScoreCalc.compute(const LifeScoreInput(scheduledPayments: 4, overduePayments: 1));
-      expect(r.component('finance').score, 75);
-      final f = LifeScoreCalc.compute(const LifeScoreInput(daysSinceMeasurement: 28));
-      expect(f.component('fitness').score, 0);
-      final f2 = LifeScoreCalc.compute(const LifeScoreInput(daysSinceMeasurement: 3));
-      expect(f2.component('fitness').score, 100);
+    test('давность замера', () {
+      int? f(int d) => LifeScoreCalc.compute(LifeScoreInput(daysSinceMeasurement: d)).component('fitness').score;
+      expect(f(28), 0);
+      expect(f(3), 100);
     });
   });
 
@@ -71,22 +53,18 @@ void main() {
     tearDown(() => db.close());
 
     test('сборка метрик из модулей, одна запись истории в день, недельная динамика', () async {
-      final habits = HabitsRepository(db);
       final today = Dates.today();
-      final h = await habits.addHabit(name: 'Вода');
-      await habits.toggle(h, today);
+      final fitness = FitnessRepository(db);
+      await fitness.saveField('weight', 82500, today);
       final input = LifeScoreService.buildInput(
-        finance: await FinanceRepository(db).loadSnapshot(),
-        fitness: await FitnessRepository(db).loadSnapshot(),
-        habits: await habits.loadSnapshot(),
+        fitness: await fitness.loadSnapshot(),
         goals: await GoalsRepository(db).loadAll(),
         tasks: const [],
         workoutTarget: 3,
         today: today,
       );
-      expect(input.savingsRate, isNull);
       expect(input.workoutsLast7, isNull);
-      expect(input.habitsScheduled7, 1);
+      expect(input.daysSinceMeasurement, 0);
       final r = LifeScoreCalc.compute(input);
       expect(r.total, 100);
 

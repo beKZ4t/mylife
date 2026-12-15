@@ -200,27 +200,6 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Маленький цветной бейдж статуса.
-class StatusBadge extends StatelessWidget {
-  const StatusBadge(this.text, {super.key, this.color});
-  final String text;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = color ?? AppPalette.of(context).primary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      child: Text(text,
-          style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w600)),
-    );
-  }
-}
-
 /// Горизонтальная полоса прогресса.
 class ProgressBar extends StatelessWidget {
   const ProgressBar(this.value, {super.key, this.color, this.height = 6});

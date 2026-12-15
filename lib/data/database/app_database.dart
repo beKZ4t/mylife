@@ -60,7 +60,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Текущая версия схемы. При изменении схемы — увеличить и добавить шаг
   /// в [migration].onUpgrade.
-  static const currentSchemaVersion = 2;
+  static const currentSchemaVersion = 3;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -115,6 +115,28 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: (m, from, to) async {
           // v2: таблица local_blobs (фото и копии в веб-версии).
           if (from < 2) await m.createTable(localBlobs);
+          // v3: зоны 3D-модели тела. Уже добавленные колонки пропускаются,
+          // чтобы прерванное обновление можно было повторить.
+          if (from < 3) {
+            final t = bodyMeasurements;
+            final info = await customSelect('PRAGMA table_info(body_measurements)').get();
+            final have = {for (final r in info) r.read<String>('name')};
+            for (final c in [
+              t.neck,
+              t.lowerBelly,
+              t.forearmLeft,
+              t.forearmRight,
+              t.calfLeft,
+              t.calfRight,
+              t.back,
+              t.backWidth,
+              t.triceps,
+              t.glutes,
+              t.hamstring,
+            ]) {
+              if (!have.contains(c.name)) await m.addColumn(t, c);
+            }
+          }
           await _createIndexes();
         },
         beforeOpen: (details) async {

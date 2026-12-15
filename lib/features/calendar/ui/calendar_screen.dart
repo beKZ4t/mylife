@@ -8,9 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/page.dart';
-import '../../finance/providers/finance_providers.dart';
 import '../../fitness/providers/fitness_providers.dart';
-import '../../habits/providers/habits_providers.dart';
 import '../../tasks/providers/tasks_providers.dart';
 import '../../tasks/ui/task_form.dart';
 import '../domain/calendar_builder.dart';
@@ -18,21 +16,13 @@ import '../domain/calendar_builder.dart';
 Color eventColor(AppPalette p, CalendarEventType t) => switch (t) {
       CalendarEventType.workout => p.warning,
       CalendarEventType.measurement => p.info,
-      CalendarEventType.loanPayment => p.error,
-      CalendarEventType.installmentPayment => p.pink,
-      CalendarEventType.depositTopUp => p.secondary,
       CalendarEventType.task => p.violet,
-      CalendarEventType.habits => p.primary,
     };
 
 IconData eventIcon(CalendarEventType t) => switch (t) {
       CalendarEventType.workout => Icons.fitness_center_rounded,
       CalendarEventType.measurement => Icons.straighten_rounded,
-      CalendarEventType.loanPayment => CupertinoIcons.money_dollar_circle_fill,
-      CalendarEventType.installmentPayment => CupertinoIcons.calendar_badge_plus,
-      CalendarEventType.depositTopUp => CupertinoIcons.lock_shield_fill,
       CalendarEventType.task => CupertinoIcons.square_list_fill,
-      CalendarEventType.habits => CupertinoIcons.checkmark_seal_fill,
     };
 
 class CalendarScreen extends ConsumerStatefulWidget {
@@ -53,9 +43,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final events = CalendarBuilder.build(
       from: _month,
       to: Dates.nextMonthStart(_month),
-      finance: ref.watch(financeSnapshotProvider).value,
       fitness: ref.watch(fitnessSnapshotProvider).value,
-      habits: ref.watch(habitsSnapshotProvider).value,
       tasks: ref.watch(tasksProvider).value ?? const [],
     ).where((e) => _types.contains(e.type)).toList();
     final byDay = <int, List<CalendarEvent>>{};
@@ -130,7 +118,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   subtitle: [
                     e.type.label,
                     if (e.subtitle != null) e.subtitle!,
-                    if (e.planned) 'план',
                     if (e.done) 'выполнено',
                   ].join(' · '),
                   onTap: e.route == null ? null : () => context.go(e.route!),

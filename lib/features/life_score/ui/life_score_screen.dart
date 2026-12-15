@@ -33,9 +33,7 @@ class _LifeScoreScreenState extends ConsumerState<LifeScoreScreen> {
     final weights = ref.watch(prefsValueProvider).lifeScoreWeights.toMap();
 
     double? pick(LifeScoreEntry e) => switch (_series) {
-          'finance' => e.finance?.toDouble(),
           'fitness' => e.fitness?.toDouble(),
-          'habits' => e.habits?.toDouble(),
           'goalsTasks' => e.goalsTasks?.toDouble(),
           _ => e.total.toDouble(),
         };
@@ -110,9 +108,7 @@ class _LifeScoreScreenState extends ConsumerState<LifeScoreScreen> {
               value: _series,
               items: const {
                 'total': 'Итог',
-                'finance': 'Фин.',
-                'fitness': 'Фит.',
-                'habits': 'Прив.',
+                'fitness': 'Фитнес',
                 'goalsTasks': 'Цели',
               },
               onChanged: (v) => setState(() => _series = v),
@@ -130,11 +126,11 @@ class _LifeScoreScreenState extends ConsumerState<LifeScoreScreen> {
         const SectionHeader('Как считается'),
         AppCard(
           child: Text(
-            'Life Score = Финансы×${weights['finance']}% + Фитнес×${weights['fitness']}% + '
-            'Привычки×${weights['habits']}% + Цели и задачи×${weights['goalsTasks']}%.\n\n'
-            'Каждое направление — 0–100 и оценивает поведение, а не размер зарплаты, вес тела или сумму накоплений: '
-            'норму сбережений, соблюдение бюджетов, платежи без просрочек, регулярность тренировок и замеров, '
-            'выполнение привычек, задачи в срок и движение целей по графику.\n\n'
+            'Life Score = Фитнес×${weights['fitness']}% + '
+            'Цели и задачи×${weights['goalsTasks']}%.\n\n'
+            'Каждое направление — 0–100 и оценивает поведение, а не вес тела: '
+            'регулярность тренировок и замеров, '
+            'задачи в срок и движение целей по графику.\n\n'
             'Нет данных ≠ 0: если по направлению ничего не записано, оно не штрафует, а его вес '
             'пропорционально перераспределяется на остальные. История сохраняется раз в день.',
             style: t.bodyMedium?.copyWith(color: p.textSecondary, height: 1.4),
@@ -147,15 +143,11 @@ class _LifeScoreScreenState extends ConsumerState<LifeScoreScreen> {
   Future<void> _editWeights() async {
     final w = ref.read(prefsValueProvider).lifeScoreWeights;
     final c = {
-      'finance': TextEditingController(text: '${w.finance}'),
       'fitness': TextEditingController(text: '${w.fitness}'),
-      'habits': TextEditingController(text: '${w.habits}'),
       'goalsTasks': TextEditingController(text: '${w.goalsTasks}'),
     };
     const labels = {
-      'finance': 'Финансы',
       'fitness': 'Фитнес',
-      'habits': 'Привычки',
       'goalsTasks': 'Цели и задачи',
     };
     final form = GlobalKey<FormState>();
@@ -184,12 +176,10 @@ class _LifeScoreScreenState extends ConsumerState<LifeScoreScreen> {
                   onPressed: () async {
                     if (!form.currentState!.validate()) return;
                     final nw = LifeScoreWeights(
-                      finance: int.parse(c['finance']!.text),
                       fitness: int.parse(c['fitness']!.text),
-                      habits: int.parse(c['habits']!.text),
                       goalsTasks: int.parse(c['goalsTasks']!.text),
                     );
-                    if (nw.finance + nw.fitness + nw.habits + nw.goalsTasks == 0) {
+                    if (nw.fitness + nw.goalsTasks == 0) {
                       showSnack(ctx, 'Хотя бы один вес должен быть больше нуля', error: true);
                       return;
                     }
@@ -203,7 +193,7 @@ class _LifeScoreScreenState extends ConsumerState<LifeScoreScreen> {
                     await ref.read(settingsRepositoryProvider).setWeights(LifeScoreWeights.defaults);
                     if (ctx.mounted) Navigator.pop(ctx);
                   },
-                  child: const Text('Сбросить 20 / 30 / 30 / 20'),
+                  child: const Text('Сбросить 60 / 40'),
                 ),
               ]),
             ));

@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/dates.dart';
 import '../../../core/widgets/forms.dart';
 import '../../../data/database/app_database.dart';
 import '../domain/fitness_calc.dart';
@@ -11,6 +12,84 @@ import '../providers/fitness_providers.dart';
 
 Future<void> showMeasurementForm(BuildContext context, {BodyMeasurement? m}) => showFormSheet(context,
     title: m == null ? 'Новый замер' : 'Редактировать замер', builder: (_) => _MeasurementForm(m: m));
+
+/// Быстрый ввод одного показателя: веса или зоны 3D-модели.
+Future<void> showFieldForm(BuildContext context, MeasureField field, {String? hint}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.xxl),
+          child: _FieldForm(field, hint),
+        ),
+      ),
+    );
+
+class _FieldForm extends ConsumerStatefulWidget {
+  const _FieldForm(this.field, this.hint);
+  final MeasureField field;
+  final String? hint;
+  @override
+  ConsumerState<_FieldForm> createState() => _FieldFormState();
+}
+
+class _FieldFormState extends ConsumerState<_FieldForm> {
+  final _form = GlobalKey<FormState>();
+  final _value = TextEditingController();
+  DateTime _date = Dates.today();
+
+  @override
+  void dispose() {
+    _value.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final f = widget.field;
+    return Form(
+      key: _form,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(f.label, style: t.headlineSmall),
+        if (widget.hint != null) ...[
+          const SizedBox(height: 4),
+          Text(widget.hint!, style: t.bodySmall),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+        NumberField(
+          controller: _value,
+          label: f.key == 'weight' ? 'Вес' : 'Размер',
+          suffix: f.unit,
+          autofocus: true,
+          validator: (v) {
+            final x = Units.parse(v, f.scale);
+            if (x == null || x <= 0) return 'Введите число, например 82,5';
+            if (x > 300 * f.scale) return 'Проверьте значение: больше 300 ${f.unit}';
+            return null;
+          },
+        ),
+        formGap,
+        DateField(label: 'Дата измерения', value: _date, onChanged: (v) => setState(() => _date = v ?? _date)),
+        const SizedBox(height: AppSpacing.xl),
+        FilledButton(onPressed: _save, child: const Text('Сохранить')),
+      ]),
+    );
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    final ok = await runGuarded(
+        context,
+        () => ref
+            .read(fitnessRepositoryProvider)
+            .saveField(widget.field.key, Units.parse(_value.text, widget.field.scale)!, _date));
+    if (ok && mounted) Navigator.pop(context);
+  }
+}
 
 class _MeasurementForm extends ConsumerStatefulWidget {
   const _MeasurementForm({this.m});
@@ -29,8 +108,6 @@ class _MeasurementFormState extends ConsumerState<_MeasurementForm> {
           text: widget.m == null || f.read(widget.m!) == null ? '' : f.format(f.read(widget.m!)!)),
   };
   final _photos = <XFile>[];
-
-  int _scale(MeasureField f) => f.unit == 'кг' ? 1000 : 10;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +151,7 @@ class _MeasurementFormState extends ConsumerState<_MeasurementForm> {
         suffix: f.unit,
         validator: (v) {
           if (v == null || v.trim().isEmpty) return null;
-          final x = Units.parse(v, _scale(f));
+          final x = Units.parse(v, f.scale);
           if (x == null || x <= 0) return 'Неверно';
           return null;
         },
@@ -105,7 +182,7 @@ class _MeasurementFormState extends ConsumerState<_MeasurementForm> {
     if (!_form.currentState!.validate()) return;
     int? v(String k) {
       final f = MeasureField.all.firstWhere((e) => e.key == k);
-      return Units.parse(_c[k]!.text, _scale(f));
+      return Units.parse(_c[k]!.text, f.scale);
     }
 
     final comp = BodyMeasurementsCompanion(
@@ -118,11 +195,23 @@ class _MeasurementFormState extends ConsumerState<_MeasurementForm> {
       shoulders: Value(v('shoulders')),
       armRight: Value(v('armRight')),
       armLeft: Value(v('armLeft')),
-      forearm: Value(v('forearm')),
       hips: Value(v('hips')),
       legRight: Value(v('legRight')),
       legLeft: Value(v('legLeft')),
-      calves: Value(v('calves')),
+      // Старые общие значения уже разложены по сторонам в полях формы.
+      forearm: const Value(null),
+      calves: const Value(null),
+      neck: Value(v('neck')),
+      lowerBelly: Value(v('lowerBelly')),
+      forearmLeft: Value(v('forearmLeft')),
+      forearmRight: Value(v('forearmRight')),
+      calfLeft: Value(v('calfLeft')),
+      calfRight: Value(v('calfRight')),
+      back: Value(v('back')),
+      backWidth: Value(v('backWidth')),
+      triceps: Value(v('triceps')),
+      glutes: Value(v('glutes')),
+      hamstring: Value(v('hamstring')),
       comment: Value(_comment.text.trim().isEmpty ? null : _comment.text.trim()),
     );
     final repo = ref.read(fitnessRepositoryProvider);

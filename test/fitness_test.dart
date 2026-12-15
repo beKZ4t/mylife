@@ -56,6 +56,19 @@ void main() {
       expect(MeasurementCalc.series(s.measurements, weight).map((e) => e.$2), [85000, 83500]);
     });
 
+    test('вес: быстрый ввод, ряд за период, подписи', () async {
+      await repo.saveField('weight', 84000, DateTime(2026, 1, 1));
+      await repo.saveField('weight', 83000, DateTime(2026, 3, 1));
+      await repo.saveField('weight', 82500, DateTime(2026, 3, 10));
+      await repo.saveField('chest', 980, DateTime(2026, 3, 10)); // тот же день — та же запись
+      final list = (await repo.loadSnapshot()).measurements;
+      expect(list, hasLength(3));
+      final w = MeasureField.byKey('weight');
+      expect(MeasurementCalc.series(list, w, from: DateTime(2026, 3, 1)).map((e) => e.$2), [83000, 82500]);
+      expect(w.withUnit(82500), '82,5 кг');
+      expect([w.signed(-1500), w.signed(500), w.signed(0)], ['−1,5 кг', '+0,5 кг', '0 кг']);
+    });
+
     test('замеры не создаются автоматически', () async {
       await repo.startWorkout();
       expect((await repo.loadSnapshot()).measurements, isEmpty);

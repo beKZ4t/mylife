@@ -3,23 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/money/money.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/progress_ring.dart';
-import '../../finance/providers/finance_providers.dart';
-import '../../finance/ui/finance_forms.dart';
 import '../../fitness/domain/fitness_calc.dart';
 import '../../fitness/providers/fitness_providers.dart';
 import '../../fitness/ui/fitness_forms.dart';
-import '../../habits/providers/habits_providers.dart';
-import '../../habits/ui/habit_widgets.dart';
+import '../../fitness/ui/weight_card.dart';
 import '../../life_score/providers/life_score_providers.dart';
 import '../../settings/data/settings_repository.dart';
 import '../../tasks/domain/task_calc.dart';
 import '../../tasks/providers/tasks_providers.dart';
+import '../../tasks/ui/task_form.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -76,20 +73,12 @@ class DashboardScreen extends ConsumerWidget {
                   const _LifeScoreCard(),
                   const SizedBox(height: AppSpacing.lg),
                   const _QuickActions(),
-                  const SectionHeader('Финансы'),
-                  const _FinanceCard(),
+                  const SectionHeader('Вес'),
+                  const WeightCard(),
                   const SectionHeader('Фитнес'),
                   const _FitnessCard(),
-                  // Привычки и задачи на сегодня — одним блоком; цели — в «Ещё».
                   const SectionHeader('Сегодня'),
-                  const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: _HabitsCard()),
-                      SizedBox(width: AppSpacing.md),
-                      Expanded(child: _TasksCard()),
-                    ],
-                  ),
+                  const _TasksCard(),
                 ]),
               ),
             ),
@@ -136,7 +125,7 @@ class _LifeScoreCard extends ConsumerWidget {
                 Text('LIFE SCORE', style: t.labelSmall),
                 const SizedBox(height: 6),
                 if (total == null)
-                  Text('Недостаточно данных. Добавьте тренировку, привычку или операции.',
+                  Text('Недостаточно данных. Добавьте тренировку, вес или задачу.',
                       style: t.bodySmall)
                 else ...[
                   Text(
@@ -175,16 +164,15 @@ class _QuickActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = AppPalette.of(context);
     final actions = <(IconData, String, VoidCallback)>[
-      (CupertinoIcons.minus, 'Расход', () => showTransactionForm(context, type: 'expense')),
-      (CupertinoIcons.plus, 'Доход', () => showTransactionForm(context, type: 'income')),
-      (Icons.monitor_weight_outlined, 'Вес', () => showMeasurementForm(context)),
+      (Icons.monitor_weight_outlined, 'Вес', () => showFieldForm(context, MeasureField.byKey('weight'))),
+      (Icons.straighten_rounded, 'Замер', () => context.go('/fitness/measurements')),
       (Icons.fitness_center_rounded, 'Тренировка', () async {
         final id = await ref.read(fitnessRepositoryProvider).startWorkout();
         if (context.mounted) context.go('/fitness/workout/$id');
       }),
+      (CupertinoIcons.square_list, 'Задача', () => showTaskForm(context)),
     ];
-    // Четыре главных действия в один ряд, без горизонтальной прокрутки;
-    // привычки и задачи добавляются со своих вкладок.
+    // Четыре главных действия в один ряд, без горизонтальной прокрутки.
     return Row(children: [
       for (var i = 0; i < actions.length; i++) ...[
         if (i > 0) const SizedBox(width: AppSpacing.sm),
@@ -209,63 +197,6 @@ class _QuickActions extends ConsumerWidget {
   }
 }
 
-class _FinanceCard extends ConsumerWidget {
-  const _FinanceCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = AppPalette.of(context);
-    final t = Theme.of(context).textTheme;
-    final snap = ref.watch(financeSnapshotProvider).value;
-    if (snap == null) return const AppCard(child: SizedBox(height: 120));
-    if (snap.isEmpty) {
-      return AppCard(
-        onTap: () => context.go('/finance/accounts'),
-        child: Row(children: [
-          Icon(CupertinoIcons.creditcard, color: p.textSecondary),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-              child: Text('Добавьте первый счёт, чтобы начать учёт финансов',
-                  style: t.bodyMedium)),
-          Icon(CupertinoIcons.chevron_right, size: 16, color: p.textSecondary),
-        ]),
-      );
-    }
-    final month = snap.currentMonth;
-    final nw = snap.netWorth;
-    return AppCard(
-      onTap: () => context.go('/finance'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          MetricTile(
-            label: 'Чистый капитал',
-            value: Money.format(nw.netWorth),
-            large: true,
-            caption: nw.excluded.isEmpty
-                ? null
-                : 'Без ${nw.excluded.length} поз. — не задан курс валюты',
-            captionColor: p.warning,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Row(children: [
-            Expanded(
-                child: MetricTile(
-                    label: 'Доходы за месяц',
-                    value: Money.format(month.income),
-                    valueColor: p.positive)),
-            Expanded(
-                child: MetricTile(
-                    label: 'Расходы за месяц',
-                    value: Money.format(month.expense),
-                    valueColor: p.negative)),
-          ]),
-        ],
-      ),
-    );
-  }
-}
-
 class _FitnessCard extends ConsumerWidget {
   const _FitnessCard();
 
@@ -274,8 +205,6 @@ class _FitnessCard extends ConsumerWidget {
     final p = AppPalette.of(context);
     final snap = ref.watch(fitnessSnapshotProvider).value;
     if (snap == null) return const AppCard(child: SizedBox(height: 100));
-    final (weight, delta) = MeasurementCalc.latestWithChange(
-        snap.measurements, MeasureField.all.first);
     final last = snap.lastFinished;
     final weekStart = Dates.weekStart(DateTime.now());
     final weekCount = WorkoutCalc.countInRange(
@@ -295,23 +224,7 @@ class _FitnessCard extends ConsumerWidget {
             ]),
             const SizedBox(height: AppSpacing.md),
           ],
-          Row(children: [
-            Expanded(
-              child: MetricTile(
-                label: 'Последний вес',
-                value: weight == null ? '—' : Units.kg(weight),
-                caption: delta == null
-                    ? null
-                    : '${delta > 0 ? '+' : ''}${Units.format(delta, 1000)} кг',
-              ),
-            ),
-            Expanded(
-              child: MetricTile(
-                label: 'Тренировок за неделю',
-                value: '$weekCount',
-              ),
-            ),
-          ]),
+          MetricTile(label: 'Тренировок за неделю', value: '$weekCount'),
           const SizedBox(height: AppSpacing.md),
           MetricTile(
             label: 'Последняя тренировка',
@@ -320,34 +233,6 @@ class _FitnessCard extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _HabitsCard extends ConsumerWidget {
-  const _HabitsCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = Theme.of(context).textTheme;
-    final snap = ref.watch(habitsSnapshotProvider).value;
-    if (snap == null) return const AppCard(child: SizedBox(height: 72));
-    if (snap.active.isEmpty) {
-      return AppCard(
-        onTap: () => context.go('/habits'),
-        child: const MetricTile(label: 'Привычки', value: '—', caption: 'Пока нет'),
-      );
-    }
-    final (done, total) = snap.todayProgress(Dates.today());
-    return AppCard(
-      onTap: () => showTodayHabitsSheet(context),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        MetricTile(label: 'Привычки', value: '$done из $total'),
-        const SizedBox(height: AppSpacing.sm),
-        ProgressBar(total == 0 ? 0 : done / total),
-        const SizedBox(height: 6),
-        Text('Серия ${snap.bestCurrentStreak} дн.', style: t.bodySmall),
-      ]),
     );
   }
 }
